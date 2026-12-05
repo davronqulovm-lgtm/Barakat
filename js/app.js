@@ -34,10 +34,36 @@
   function status(text, bad) { const el = $('#sync'); el.textContent = text; el.classList.toggle('bad', !!bad); }
 
   async function call(action, extra) {
-    const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ initData, action }, extra || {})) });
+    let r;
+    try {
+      r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ initData, action }, extra || {})) });
+    } catch (e) { throw new Error('network'); }
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || ('http ' + r.status));
+    if (!r.ok) throw new Error(data.error || ('http_' + r.status));
     return data;
+  }
+
+  // When something fails, find out exactly what, and say it plainly.
+  async function explain(err) {
+    const code = (err && err.message) || '';
+    if (code === 'not_telegram') {
+      try {
+        const h = await call('health');
+        if (!h.token) return "Sozlash xatosi: Supabase Secrets'da TELEGRAM_BOT_TOKEN yo'q";
+      } catch (e) {}
+      return "Sozlash xatosi: bot tokeni mos kelmadi (Secrets'dagi tokenni tekshiring)";
+    }
+    if (code === 'db') {
+      try {
+        const h = await call('health');
+        if (!h.table) return "Sozlash xatosi: 'entries' jadvali yo'q (SQL'ni ishga tushiring)";
+      } catch (e) {}
+      return 'Sozlash xatosi: maʼlumotlar bazasi xatosi';
+    }
+    if (code === 'network' || code === 'http_404' || code === 'http_401') {
+      return "Sozlash xatosi: funksiyaga ulanib bo'lmadi (" + code + ')';
+    }
+    return 'Xato: ' + code;
   }
   const fromRow = (r) => ({ id: r.id, kind: r.kind, cat: r.cat, amt: Number(r.amt), note: r.note, date: r.date, t: Date.parse(r.created_at) });
 
@@ -57,7 +83,7 @@
       render();
       status('Bulutda saqlangan ☁️');
     } catch (e) {
-      status("Internetga ulanib bo'lmadi — keyinroq urinib ko'ring", true);
+      status(await explain(e), true);
     }
   }
 
@@ -176,7 +202,7 @@
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     } catch (err) {
       entries.splice(entries.indexOf(temp), 1); render();
-      status("Saqlanmadi — internetni tekshirib, qayta urinib ko'ring", true);
+      status('Saqlanmadi. ' + await explain(err), true);
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
     }
   });
