@@ -13,6 +13,8 @@
 </head>
 <body>
   <main class="app">
+   <!-- ===== Asosiy (Home) ===== -->
+   <div class="view" id="v-home">
     <!-- Header -->
     <header class="hd">
       <div class="hrow">
@@ -39,7 +41,7 @@
         <svg id="pie" viewBox="0 0 100 100" width="96" height="96" role="img" aria-label="Kirim qayerga ketdi"></svg>
         <div class="lgd">
           <p><i style="background:var(--expense)"></i>Sarflandi<b id="sSpent">0.00</b></p>
-          <p><i style="background:var(--savings)"></i>Jamg'arildi<b id="sSaved">0.00</b></p>
+          <p><i style="background:var(--income)"></i>Jamg'arildi<b id="sSaved">0.00</b></p>
           <p><i style="background:var(--balance)"></i>Qoldiq<b id="sLeft">0.00</b></p>
         </div>
       </div>
@@ -51,7 +53,76 @@
         <p class="empty" id="empty">Hozircha yozuv yo'q. Yuqoridagi tugmalardan birini bosing.</p>
       </div>
     </section>
+   </div>
+
+   <!-- ===== Hisobot (Report) ===== -->
+   <div class="view" id="v-report" hidden>
+    <header class="hd">
+      <div class="hrow">
+        <b class="logo">Hisobot</b>
+        <span class="pill" id="rLabel"></span>
+      </div>
+    </header>
+    <div class="suz" aria-hidden="true"></div>
+    <section class="pad">
+      <div class="seg" role="group" aria-label="Davr">
+        <button type="button" data-p="week">Hafta</button>
+        <button type="button" data-p="month" aria-pressed="true">Oy</button>
+        <button type="button" data-p="year">Yil</button>
+      </div>
+      <div class="pnav">
+        <button type="button" id="rPrev" aria-label="Oldingi">‹</button>
+        <b id="rPeriod"></b>
+        <button type="button" id="rNext" aria-label="Keyingi">›</button>
+      </div>
+
+      <div class="k4">
+        <div class="k"><em>Kirim</em><b id="rIn" style="color:var(--income)"></b></div>
+        <div class="k"><em>Sarflandi</em><b id="rOut" style="color:var(--expense)"></b></div>
+        <div class="k"><em>Jamg'arildi</em><b id="rSav" style="color:var(--savings)"></b></div>
+        <div class="k"><em>Qoldiq</em><b id="rBal"></b></div>
+      </div>
+      <p class="cmp" id="rCmp"></p>
+
+      <div class="cd">
+        <div class="ct">Kirim qayerga ketdi</div>
+        <div class="row2">
+          <svg id="rPie" viewBox="0 0 100 100" width="104" height="104" role="img" aria-label="Kirim qayerga ketdi"></svg>
+          <div class="lgd">
+            <p><i style="background:var(--expense)"></i>Sarflandi<b id="rPSpent"></b></p>
+            <p><i style="background:var(--income)"></i>Jamg'arildi<b id="rPSaved"></b></p>
+            <p><i style="background:var(--balance)"></i>Qoldiq<b id="rPLeft"></b></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="cd">
+        <div class="ct">Pul qayerga ketdi</div>
+        <div id="rCats"></div>
+      </div>
+
+      <div class="cd facts">
+        <p>Kuniga o'rtacha: <b id="rAvg"></b></p>
+        <p>Eng katta xarajat: <b id="rBig"></b></p>
+      </div>
+    </section>
+   </div>
+
+   <!-- ===== Coming soon ===== -->
+   <div class="view" id="v-soon" hidden>
+    <header class="hd"><div class="hrow"><b class="logo" id="soonTitle"></b></div></header>
+    <div class="suz" aria-hidden="true"></div>
+    <section class="pad"><div class="cd"><p class="empty">Bu bo'lim tez orada qo'shiladi. 🌱</p></div></section>
+   </div>
   </main>
+
+  <!-- Bottom menu -->
+  <nav class="tabs" aria-label="Bo'limlar">
+    <button type="button" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Asosiy</button>
+    <button type="button" data-tab="report"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v8h8"/></svg>Hisobot</button>
+    <button type="button" data-tab="debts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>Qarzlar</button>
+    <button type="button" data-tab="remind"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M5 4 3 6M19 4l2 2"/></svg>Eslatma</button>
+  </nav>
 
   <!-- Add entry sheet (slides up from the bottom) -->
   <div class="dim" id="dim" hidden></div>
