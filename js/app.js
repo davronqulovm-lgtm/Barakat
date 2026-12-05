@@ -19,6 +19,12 @@
     savings: { title: "Jamg'armaga qo'shish", color: 'var(--savings)', list: ["Jamg'arma"] },
   };
 
+  // Colour for each spending category (used in the report)
+  const CAT_COLORS = {
+    'Oziq-ovqat': '#1f6f4a', 'Uy va kommunal': '#1d3f94', 'Transport': '#d99a1c', 'Telefon va internet': '#6a5acd',
+    "Sog'liq": '#b8322a', "Ta'lim": '#2f8fd8', 'Kiyim': '#b85c9e', "Oila, sovg'a va to'y": '#d9822b', 'Kafe': '#8a6d3b', 'Boshqa': '#7a869e',
+  };
+
   // ---------- helpers ----------
   const money = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const group = (v) => { const d = String(v).replace(/\D/g, ''); return d ? Number(d).toLocaleString('en-US') : ''; };
@@ -94,8 +100,8 @@
   $('#month').textContent = MONTHS[now.getMonth()] + ' ' + now.getFullYear();
 
   // ---------- pie chart ----------
-  function drawPie(parts) {
-    const svg = $('#pie');
+  function drawPie(parts, svg) {
+    svg = svg || $('#pie');
     const total = parts.reduce((a, p) => a + p.v, 0);
     if (!total) { svg.innerHTML = '<circle cx="50" cy="50" r="24" fill="none" stroke="var(--line)" stroke-width="48"/>'; return; }
     let a = -Math.PI / 2, out = '';
@@ -123,7 +129,7 @@
     $('#sSpent').textContent = money(spent);
     $('#sSaved').textContent = money(saved);
     $('#sLeft').textContent = money(Math.max(0, left));
-    drawPie([{ v: spent, c: 'var(--expense)' }, { v: saved, c: 'var(--savings)' }, { v: Math.max(0, left), c: 'var(--balance)' }]);
+    drawPie([{ v: spent, c: 'var(--expense)' }, { v: saved, c: 'var(--income)' }, { v: Math.max(0, left), c: 'var(--balance)' }]);
 
     const list = $('#list');
     list.textContent = '';
@@ -144,7 +150,113 @@
       list.appendChild(row);
     });
     $('#empty').hidden = entries.length > 0;
+    if (!$('#v-report').hidden) renderReport();
   }
+
+  // ---------- Hisobot (report) ----------
+  let period = 'month', anchor = new Date();
+  const ds = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function range(p, a) {
+    const d = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+    if (p === 'week') { const s = new Date(d); s.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const e = new Date(s); e.setDate(s.getDate() + 7); return [s, e]; }
+    if (p === 'month') return [new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 1)];
+    return [new Date(d.getFullYear(), 0, 1), new Date(d.getFullYear() + 1, 0, 1)];
+  }
+  function sums(s, e) {
+    const a = ds(s), b = ds(e);
+    const list = entries.filter((x) => x.date >= a && x.date < b);
+    const sum = (k) => list.filter((x) => x.kind === k).reduce((t, x) => t + x.amt, 0);
+    return { list, inc: sum('income'), out: sum('expense'), sav: sum('savings') };
+  }
+  function periodLabel(s, e) {
+    if (period === 'week') { const l = new Date(e); l.setDate(e.getDate() - 1); return s.getDate() + ' ' + MONTHS[s.getMonth()].slice(0, 3) + ' – ' + l.getDate() + ' ' + MONTHS[l.getMonth()].slice(0, 3); }
+    if (period === 'month') return MONTHS[s.getMonth()] + ' ' + s.getFullYear();
+    return String(s.getFullYear());
+  }
+  function renderReport() {
+    const [s, e] = range(period, anchor);
+    const R = sums(s, e);
+    const bal = R.inc - R.out - R.sav;
+    $('#rPeriod').textContent = periodLabel(s, e);
+    $('#rLabel').textContent = { week: 'Hafta', month: 'Oy', year: 'Yil' }[period];
+    $('#rIn').textContent = money(R.inc);
+    $('#rOut').textContent = money(R.out);
+    $('#rSav').textContent = money(R.sav);
+    $('#rBal').textContent = money(bal);
+    $('#rBal').style.color = bal < 0 ? 'var(--expense)' : 'var(--ink)';
+
+    // compare spending with the previous period
+    const ps = new Date(s);
+    if (period === 'week') ps.setDate(s.getDate() - 7); else if (period === 'month') ps.setMonth(s.getMonth() - 1); else ps.setFullYear(s.getFullYear() - 1);
+    const prev = sums(ps, s).out;
+    const word = { week: 'haftaga', month: 'oyga', year: 'yilga' }[period];
+    let cmp;
+    if (!prev) cmp = "O'tgan davrda xarajat yozilmagan";
+    else {
+      const pct = Math.round((R.out - prev) / prev * 100);
+      cmp = pct === 0 ? "O'tgan " + word + ' nisbatan bir xil sarflandi'
+        : "O'tgan " + word + ' nisbatan ' + Math.abs(pct) + '% ' + (pct > 0 ? "ko'p" : 'kam') + ' sarflandi';
+    }
+    $('#rCmp').textContent = cmp;
+
+    // pie: where the income went
+    const left = Math.max(0, bal), tot = R.out + R.sav + left;
+    const pct = (v) => tot ? Math.round(v / tot * 100) + '% · ' : '';
+    drawPie([{ v: R.out, c: 'var(--expense)' }, { v: R.sav, c: 'var(--income)' }, { v: left, c: 'var(--balance)' }], $('#rPie'));
+    $('#rPSpent').textContent = pct(R.out) + money(R.out);
+    $('#rPSaved').textContent = pct(R.sav) + money(R.sav);
+    $('#rPLeft').textContent = pct(left) + money(left);
+
+    // where the money went, by category
+    const by = {};
+    R.list.filter((x) => x.kind === 'expense').forEach((x) => { by[x.cat] = (by[x.cat] || 0) + x.amt; });
+    const cats = Object.entries(by).sort((a, b) => b[1] - a[1]);
+    const box = $('#rCats');
+    box.textContent = '';
+    if (!cats.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = "Bu davrda xarajat yo'q."; box.appendChild(p); }
+    cats.forEach(([name, v]) => {
+      const row = document.createElement('div'); row.className = 'cat';
+      const dot = document.createElement('i'); dot.style.background = CAT_COLORS[name] || '#7a869e';
+      const n = document.createElement('span'); n.textContent = name;
+      const amt = document.createElement('b'); amt.textContent = money(v);
+      const sh = document.createElement('small'); sh.textContent = Math.round(v / R.out * 100) + '% xarajatlardan';
+      row.append(dot, n, amt, sh); box.appendChild(row);
+    });
+
+    // facts
+    const now = new Date(), end = now < e ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : e;
+    const days = Math.max(1, Math.round((Math.max(+s, Math.min(+end, +e)) - s) / 864e5));
+    $('#rAvg').textContent = money(R.out / days) + " so'm";
+    const big = R.list.filter((x) => x.kind === 'expense').sort((a, b) => b.amt - a.amt)[0];
+    $('#rBig').textContent = big ? (big.note || big.cat) + ' · ' + money(big.amt) + " so'm" : '—';
+  }
+  document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+    period = b.dataset.p; anchor = new Date();
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    renderReport();
+  }));
+  function shift(k) {
+    if (period === 'week') anchor.setDate(anchor.getDate() + 7 * k);
+    else if (period === 'month') anchor = new Date(anchor.getFullYear(), anchor.getMonth() + k, 1);
+    else anchor = new Date(anchor.getFullYear() + k, 0, 1);
+    renderReport();
+  }
+  $('#rPrev').addEventListener('click', () => shift(-1));
+  $('#rNext').addEventListener('click', () => shift(1));
+
+  // ---------- bottom menu ----------
+  const SOON = { debts: 'Qarzlar', remind: 'Eslatmalar' };
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    const tab = b.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach((x) => { if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+    $('#v-home').hidden = tab !== 'home';
+    $('#v-report').hidden = tab !== 'report';
+    $('#v-soon').hidden = !SOON[tab];
+    if (SOON[tab]) $('#soonTitle').textContent = SOON[tab];
+    if (tab === 'report') renderReport();
+    window.scrollTo(0, 0);
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+  }));
 
   // ---------- add sheet ----------
   let kind = 'expense', cat = '';
