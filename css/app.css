@@ -1,5 +1,6 @@
 /* Barakat — layout. Colours come from theme.css */
 * { box-sizing: border-box; margin: 0; }
+html { background: var(--bg); scrollbar-width: thin; scrollbar-color: var(--line) var(--bg); }
 body { background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font); -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; }
 .app { max-width: 520px; margin: 0 auto; padding-bottom: 24px; }
@@ -13,6 +14,8 @@ button, input { font: inherit; color: inherit; }
 .lt { font-size: 13px; opacity: .8; margin-top: 10px; }
 .big { font-size: 30px; font-weight: 800; letter-spacing: -.5px; overflow-wrap: anywhere; }
 .big small { font-size: 15px; font-weight: 600; }
+.sync { font-size: 12px; opacity: .85; margin-top: 6px; }
+.sync.bad { opacity: 1; color: #ffd9a8; font-weight: 700; }
 
 /* Suzani pattern strip */
 .suz { height: 24px; background: var(--pattern-bg) radial-gradient(circle at 14px 12px, var(--pattern) 0 3px, transparent 3.5px 5.5px, var(--pattern) 6px 8px, transparent 8.5px) 0 0/28px 24px repeat-x; }

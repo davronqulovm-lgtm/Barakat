@@ -2,7 +2,7 @@
 
 *Pulingizga barakat.* A family budget app that lives inside Telegram (a Telegram Mini App).
 
-Bot: [@Baraka_Bot](https://t.me/Baraka_Bot)
+Bot: [@Barakali_oila_bot](https://t.me/Barakali_oila_bot)
 
 ## What is in this folder
 
@@ -11,14 +11,16 @@ Bot: [@Baraka_Bot](https://t.me/Baraka_Bot)
 | `index.html` | The screen people see (Asosiy / Home) |
 | `css/theme.css` | **The style file.** All colours, fonts and corners. Change the look here. |
 | `css/app.css` | Layout: where things sit on the screen |
-| `js/app.js` | The logic: adding entries, totals, the pie chart |
+| `js/app.js` | The logic: adding entries, totals, the pie chart, talking to the cloud |
+| `supabase/01_create_entries.sql` | Creates the locked `entries` table (run once in SQL Editor) |
+| `supabase/functions/api/index.ts` | The "guard": checks Telegram, then reads/writes only that user's entries |
 
 ## Status
 
 - ✅ Phase 2: design chosen (Warm Uzbek)
 - 🚧 Phase 3: building
   - ✅ Home screen inside Telegram, entries saved on the phone
-  - ⬜ Save data in Supabase (safe, works on every device)
+  - ✅ Save data in Supabase (safe, works on every device)
   - ⬜ AI quick add, Hisobot, Qarzlar, Eslatma, Sozlamalar
   - ⬜ Four languages
 

@@ -1,12 +1,15 @@
-// Barakat — Telegram Mini App, first version (Asosiy screen).
-// Data is kept on this phone for now (localStorage).
-// Next step: save it in Supabase so it is safe and works on every device.
+// Barakat — Telegram Mini App (Asosiy screen).
+// Entries are saved in Supabase through our "api" guard function,
+// which checks with Telegram who the user is. A copy is kept on the
+// device so the screen opens instantly.
 (function () {
+  const API = 'https://refatvqgzcenlmqiwkwt.supabase.co/functions/v1/api';
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
 
   const $ = (s) => document.querySelector(s);
-  const KEY = 'barakat-entries';
+  const OLD_KEY = 'barakat-entries';   // entries saved on the phone before cloud saving
+  const CACHE_KEY = 'barakat-cache';  // copy of the cloud entries, for instant start
   const MONTHS = ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
 
   // Categories for each button
@@ -21,9 +24,42 @@
   const group = (v) => { const d = String(v).replace(/\D/g, ''); return d ? Number(d).toLocaleString('en-US') : ''; };
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
-  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
-  function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
-  let entries = load();
+  function readLS(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
+  function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  const initData = (tg && tg.initData) || '';
+  const cloud = !!initData;            // only inside Telegram can we prove who the user is
+  let entries = cloud ? readLS(CACHE_KEY) : readLS(OLD_KEY);
+
+  function status(text, bad) { const el = $('#sync'); el.textContent = text; el.classList.toggle('bad', !!bad); }
+
+  async function call(action, extra) {
+    const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ initData, action }, extra || {})) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || ('http ' + r.status));
+    return data;
+  }
+  const fromRow = (r) => ({ id: r.id, kind: r.kind, cat: r.cat, amt: Number(r.amt), note: r.note, date: r.date, t: Date.parse(r.created_at) });
+
+  async function syncFromCloud() {
+    if (!cloud) { status("Faqat shu qurilmada (Telegram'dan oching)"); return; }
+    status('Yuklanmoqda…');
+    try {
+      // one time: move entries that were saved on the phone into the cloud
+      const old = readLS(OLD_KEY);
+      if (old.length) {
+        await call('add', { entries: old });
+        try { localStorage.removeItem(OLD_KEY); } catch (e) {}
+      }
+      const data = await call('list');
+      entries = data.entries.map(fromRow);
+      writeLS(CACHE_KEY, entries);
+      render();
+      status('Bulutda saqlangan ☁️');
+    } catch (e) {
+      status("Internetga ulanib bo'lmadi — keyinroq urinib ko'ring", true);
+    }
+  }
 
   // ---------- greeting ----------
   const name = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name;
@@ -119,16 +155,32 @@
   if (tg && tg.BackButton) tg.BackButton.onClick(closeSheet);
   $('#amt').addEventListener('input', (e) => { e.target.value = group(e.target.value); });
 
-  $('#sheet').addEventListener('submit', (e) => {
+  $('#sheet').addEventListener('submit', async (e) => {
     e.preventDefault();
     const amt = Number($('#amt').value.replace(/\D/g, ''));
     if (!amt) { $('#amt').focus(); return; }
-    entries.push({ kind, cat, amt, note: $('#note').value.trim(), date: today(), t: Date.now() });
-    save(entries);
+    const entry = { kind, cat, amt, note: $('#note').value.trim(), date: today(), t: Date.now() };
     closeSheet();
-    render();
-    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    if (!cloud) {
+      entries.push(entry); writeLS(OLD_KEY, entries); render();
+      return;
+    }
+    // show it at once, then confirm with the cloud
+    const temp = Object.assign({ pending: true }, entry);
+    entries.push(temp); render(); status('Saqlanmoqda…');
+    try {
+      const data = await call('add', { entry });
+      entries[entries.indexOf(temp)] = fromRow(data.entries[0]);
+      writeLS(CACHE_KEY, entries); render();
+      status('Bulutda saqlangan ☁️');
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    } catch (err) {
+      entries.splice(entries.indexOf(temp), 1); render();
+      status("Saqlanmadi — internetni tekshirib, qayta urinib ko'ring", true);
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+    }
   });
 
   render();
+  syncFromCloud();
 })();
