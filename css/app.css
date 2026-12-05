@@ -87,3 +87,44 @@ button, input { font: inherit; color: inherit; }
 .hr { display: flex; align-items: center; gap: 8px; }
 .fs { width: 36px; height: 36px; border-radius: 10px; border: 1px solid currentColor; background: none; color: var(--header-ink); opacity: .85; display: grid; place-items: center; cursor: pointer; }
 .fs svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ===== Computer layout (wide screens) =====
+   Phone layout above stays the same. From 900px wide:
+   menu on the left, content in columns. */
+@media (min-width: 900px) {
+  .app { max-width: none; padding: 0 0 32px 220px; }
+
+  /* Left menu */
+  .tabs { top: 0; bottom: 0; right: auto; width: 220px; max-width: none; margin: 0; flex-direction: column; justify-content: flex-start; gap: 4px;
+          border-top: 0; border-right: 1px solid var(--line); padding: calc(24px + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)) 12px 12px; }
+  .tabs button { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 14px; min-height: 48px; font-size: 15px; border-radius: 12px; }
+  .tabs button:hover { background: var(--bg); }
+  .tabs button[aria-current="page"] { background: var(--bg); }
+
+  /* Header: content lines up with the page below */
+  .hd { padding-left: max(32px, calc((100% - 1100px) / 2 + 32px)); padding-right: max(32px, calc((100% - 1100px) / 2 + 32px)); }
+  .big { font-size: 40px; }
+
+  .pad { max-width: 1100px; margin: 0 auto; padding: 24px 32px; }
+
+  /* Home: buttons across the top, pie left, entries right */
+  #v-home .pad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  #v-home .qa { grid-column: 1 / -1; margin: 0; }
+  #v-home .cd { margin: 0; }
+  #v-home .row2 { padding: 20px; }
+  #pie { width: 140px; height: 140px; }
+  .q { min-height: 80px; font-size: 15px; }
+
+  /* Report: wide boxes, pie and categories side by side */
+  #v-report .pad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+  #v-report .seg, #v-report .pnav, #v-report .k4, #v-report .cmp, #v-report .facts { grid-column: 1 / -1; }
+  #v-report .seg { max-width: 420px; }
+  .k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .k { padding: 14px 16px; }
+  .k b { font-size: 19px; }
+  #rPie { width: 150px; height: 150px; }
+
+  /* Add window in the centre of the screen */
+  .sheet { top: 50%; bottom: auto; left: 50%; right: auto; width: 520px; transform: translate(-50%, -50%); border-radius: 24px; padding-bottom: 20px; }
+  .grab { display: none; }
+}
