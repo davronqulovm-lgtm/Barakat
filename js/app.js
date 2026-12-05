@@ -1,9 +1,9 @@
 // Barakat — Telegram Mini App (Asosiy screen).
-// Entries are saved in Supabase through our "api" guard function,
+// Entries are saved in Supabase through our guard function ("dynamic-endpoint"),
 // which checks with Telegram who the user is. A copy is kept on the
 // device so the screen opens instantly.
 (function () {
-  const API = 'https://refatvqgzcenlmqiwkwt.supabase.co/functions/v1/api';
+  const API = 'https://refatvqgzcenlmqiwkwt.supabase.co/functions/v1/dynamic-endpoint';
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
 
