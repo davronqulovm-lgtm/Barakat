@@ -1,0 +1,32 @@
+/*
+  Barakat — THEME FILE (Warm Uzbek)
+  ---------------------------------
+  This is the ONE place where the look of the whole app is decided.
+  Every screen reads its colours, fonts and corners from these variables.
+  To change the style later, change the values here — nothing else.
+*/
+:root {
+  /* Colours */
+  --bg: #fbf4e8;          /* page background (warm cream) */
+  --card: #fffaf2;        /* cards and boxes */
+  --ink: #3a2418;         /* main text */
+  --mute: #7a5a44;        /* secondary text */
+  --line: #ecdcc4;        /* borders and dividers */
+  --header: #9e2b25;      /* pomegranate red header */
+  --header-ink: #fff4e3;  /* text on the header */
+  --pattern-bg: #7e211c;  /* suzani strip background */
+  --pattern: #e8b04a;     /* suzani strip circles (saffron) */
+
+  /* Money colours */
+  --income: #1f6f4a;      /* Kirim — green */
+  --expense: #b8322a;     /* Chiqim — red */
+  --savings: #1f5f8a;     /* Jamg'arma — blue */
+  --balance: #d99a1c;     /* Qoldiq — saffron */
+
+  /* Shape */
+  --radius-card: 18px;
+  --radius-btn: 14px;
+
+  /* Type */
+  --font: 'Nunito', system-ui, sans-serif;
+}
