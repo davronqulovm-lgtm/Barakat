@@ -1,0 +1,55 @@
+/* Barakat — layout. Colours come from theme.css */
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font); -webkit-tap-highlight-color: transparent; }
+button, input { font: inherit; color: inherit; }
+.app { max-width: 520px; margin: 0 auto; padding-bottom: 24px; }
+
+/* Header */
+.hd { background: var(--header); color: var(--header-ink); padding: 20px 18px 18px; }
+.hrow { display: flex; justify-content: space-between; align-items: center; }
+.logo { font-size: 24px; font-weight: 800; }
+.pill { font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid currentColor; opacity: .85; }
+.hello { margin-top: 10px; font-size: 14px; opacity: .9; }
+.lt { font-size: 13px; opacity: .8; margin-top: 10px; }
+.big { font-size: 30px; font-weight: 800; letter-spacing: -.5px; overflow-wrap: anywhere; }
+.big small { font-size: 15px; font-weight: 600; }
+
+/* Suzani pattern strip */
+.suz { height: 24px; background: var(--pattern-bg) radial-gradient(circle at 14px 12px, var(--pattern) 0 3px, transparent 3.5px 5.5px, var(--pattern) 6px 8px, transparent 8.5px) 0 0/28px 24px repeat-x; }
+
+.pad { padding: 14px; }
+.cd { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px; margin-bottom: 12px; }
+.ct { font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+
+/* Three buttons */
+.qa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.q { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-btn); padding: 10px 4px; font-size: 13px; font-weight: 800; color: var(--c); min-height: 64px; cursor: pointer; }
+.q i { display: block; font-style: normal; width: 28px; height: 28px; line-height: 28px; margin: 0 auto 4px; border-radius: 50%; background: var(--c); color: #fff; font-size: 17px; }
+
+/* Pie + legend */
+.row2 { display: flex; gap: 14px; align-items: center; }
+.lgd p { font-size: 12.5px; color: var(--mute); display: grid; grid-template-columns: 10px 1fr; column-gap: 7px; margin: 3px 0; }
+.lgd i { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; }
+.lgd b { grid-column: 2; color: var(--ink); font-size: 14px; }
+
+/* Entries */
+.tx { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.tx:first-child { border-top: 0; }
+.tx em { display: block; font-style: normal; font-size: 12px; color: var(--mute); }
+.tx b { font-size: 14.5px; white-space: nowrap; }
+.empty { font-size: 13px; color: var(--mute); padding: 6px 0; }
+
+/* Add sheet */
+.dim { position: fixed; inset: 0; background: rgba(40,20,10,.45); }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; background: var(--bg); border-radius: 24px 24px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+.grab { width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+.sh { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+.amt { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 6px 0; }
+.amt input { width: 70%; border: 0; background: none; text-align: right; font-size: 34px; font-weight: 800; outline: none; }
+.amt small { font-size: 16px; color: var(--mute); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.chip { font-size: 13.5px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); cursor: pointer; min-height: 38px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.inp { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-btn); padding: 12px; font-size: 16px; margin-bottom: 10px; }
+.btn { width: 100%; background: var(--accent); color: #fff; border: 0; border-radius: var(--radius-btn); padding: 14px; font-weight: 800; font-size: 16px; cursor: pointer; }
+[hidden] { display: none !important; }
