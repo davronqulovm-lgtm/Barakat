@@ -6,7 +6,7 @@ button, input { font: inherit; color: inherit; }
 .app { max-width: 520px; margin: 0 auto; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* Header */
-.hd { background: var(--header); color: var(--header-ink); padding: 20px 18px 18px; }
+.hd { background: var(--header); color: var(--header-ink); padding: calc(20px + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)) 18px 18px; }
 .hrow { display: flex; justify-content: space-between; align-items: center; }
 .logo { font-size: 24px; font-weight: 800; }
 .pill { font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid currentColor; opacity: .85; }
@@ -82,3 +82,8 @@ button, input { font: inherit; color: inherit; }
 .cat small { grid-column: 2 / -1; color: var(--mute); font-size: 12px; }
 .facts p { font-size: 14px; color: var(--mute); margin: 2px 0; }
 .facts b { color: var(--ink); }
+
+/* Full-screen button */
+.hr { display: flex; align-items: center; gap: 8px; }
+.fs { width: 36px; height: 36px; border-radius: 10px; border: 1px solid currentColor; background: none; color: var(--header-ink); opacity: .85; display: grid; place-items: center; cursor: pointer; }
+.fs svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

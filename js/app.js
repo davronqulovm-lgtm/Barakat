@@ -7,6 +7,23 @@
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
 
+  // Full-screen button (Telegram 8.0 and newer)
+  const canFull = !!(tg && tg.requestFullscreen && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0'));
+  function setFsIcon() {
+    const b = document.getElementById('fsBtn');
+    if (!b) return;
+    b.setAttribute('aria-label', tg.isFullscreen ? "To'liq ekrandan chiqish" : "To'liq ekran");
+  }
+  if (canFull) {
+    const b = document.getElementById('fsBtn');
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      try { if (tg.isFullscreen) tg.exitFullscreen(); else tg.requestFullscreen(); } catch (e) {}
+    });
+    tg.onEvent('fullscreenChanged', setFsIcon);
+    setFsIcon();
+  }
+
   const $ = (s) => document.querySelector(s);
   const OLD_KEY = 'barakat-entries';   // entries saved on the phone before cloud saving
   const CACHE_KEY = 'barakat-cache';  // copy of the cloud entries, for instant start
