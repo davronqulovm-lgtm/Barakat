@@ -9,8 +9,8 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/theme.css?v=5">
-  <link rel="stylesheet" href="css/app.css?v=5">
+  <link rel="stylesheet" href="css/theme.css?v=6">
+  <link rel="stylesheet" href="css/app.css?v=6">
 </head>
 <body>
   <main class="app">
@@ -20,7 +20,10 @@
     <header class="hd">
       <div class="hrow">
         <b class="logo">Barakat</b>
-        <span class="pill" id="month"></span>
+        <span class="hr">
+          <span class="pill" id="month"></span>
+          <button type="button" class="fs" id="fsBtn" hidden aria-label="To'liq ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        </span>
       </div>
       <p class="hello" id="hello">Assalomu alaykum!</p>
       <div class="lt">Sarflash uchun qoldi</div>
@@ -139,6 +142,6 @@
     <button class="btn" type="submit" id="save">Saqlash</button>
   </form>
 
-  <script src="js/app.js?v=5"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>
