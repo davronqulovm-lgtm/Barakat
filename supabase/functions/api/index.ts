@@ -65,6 +65,12 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400); }
 
+  // Self-check: tells the app what is set up, without revealing any secret.
+  if (body.action === "health") {
+    const t = await db.from("entries").select("id", { head: true, count: "exact" }).limit(1);
+    return json({ ok: true, token: !!Deno.env.get("TELEGRAM_BOT_TOKEN"), table: !t.error });
+  }
+
   const uid = await telegramUser(String(body.initData || ""));
   if (!uid) return json({ error: "not_telegram" }, 401);
 
