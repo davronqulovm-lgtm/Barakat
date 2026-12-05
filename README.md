@@ -28,3 +28,8 @@ Bot: [@Barakali_oila_bot](https://t.me/Barakali_oila_bot)
 
 - No secrets (bot token, database password, API keys) are ever saved in this repository.
 - Secrets live only in the hosting's secret settings.
+
+## Updating the app
+
+When `css/` or `js/` files change, raise the `?v=` number on their links in `index.html`
+(for example `?v=5` → `?v=6`). This makes Telegram load the new files instead of old saved copies.
