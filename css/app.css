@@ -136,3 +136,29 @@ button, input { font: inherit; color: inherit; }
 .private p{margin:4px 0;color:var(--mute)}
 .private-id{margin-top:18px!important;padding:10px 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-btn)}
 .private-id b{color:var(--ink)}
+
+/* ===== Qarzlar ===== */
+.k2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.q2 { grid-template-columns: 1fr 1fr; }
+.dt { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; cursor: pointer; font-size: 15px; }
+.dt:first-child { border-top: 0; }
+.dt span { min-width: 0; overflow-wrap: anywhere; }
+.dt em { display: block; font-style: normal; font-size: 12px; color: var(--mute); }
+.dt em.late { color: var(--expense); font-weight: 700; }
+.dt b { font-size: 14.5px; white-space: nowrap; }
+.dt.done span, .dt.done b { opacity: .55; text-decoration: line-through; }
+details.cd summary { cursor: pointer; list-style: none; margin: 0; }
+details.cd summary::-webkit-details-marker { display: none; }
+details.cd summary::after { content: ' ▾'; color: var(--mute); }
+details[open].cd summary { margin-bottom: 6px; }
+.due { display: block; font-size: 13px; color: var(--mute); }
+.due small { font-size: 12px; }
+.due .inp { margin-top: 4px; }
+.asub { color: var(--mute); font-size: 14px; margin: -4px 0 14px; }
+.btn.ghost { background: none; color: var(--expense); border: 1px solid var(--line); margin-top: 8px; }
+@media (min-width: 900px) {
+  #v-debts .pad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+  #v-debts .k2, #v-debts .q2 { grid-column: 1 / -1; }
+  .k2 { gap: 12px; }
+  #v-debts .q { min-height: 80px; }
+}

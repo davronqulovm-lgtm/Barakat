@@ -9,8 +9,8 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/theme.css?v=8">
-  <link rel="stylesheet" href="css/app.css?v=8">
+  <link rel="stylesheet" href="css/theme.css?v=9">
+  <link rel="stylesheet" href="css/app.css?v=9">
 </head>
 <body>
   <main class="app">
@@ -112,6 +112,39 @@
     </section>
    </div>
 
+   <!-- ===== Qarzlar (Debts) ===== -->
+   <div class="view" id="v-debts" hidden>
+    <header class="hd">
+      <div class="hrow">
+        <b class="logo">Qarzlar</b>
+        <span class="pill" id="dCount"></span>
+      </div>
+      <div class="sync" id="dSync"></div>
+    </header>
+    <div class="suz" aria-hidden="true"></div>
+    <section class="pad">
+      <div class="k2">
+        <div class="k"><em>Menga qaytarishlari kerak</em><b id="dLent" style="color:var(--income)">0.00</b></div>
+        <div class="k"><em>Men qaytarishim kerak</em><b id="dBorrowed" style="color:var(--expense)">0.00</b></div>
+      </div>
+      <div class="qa q2">
+        <button class="q" style="--c:var(--income)" data-dir="lent"><i>↗</i>Qarz berdim</button>
+        <button class="q" style="--c:var(--expense)" data-dir="borrowed"><i>↙</i>Qarz oldim</button>
+      </div>
+
+      <div class="cd">
+        <div class="ct">Ochiq qarzlar</div>
+        <div id="dOpen"></div>
+        <p class="empty" id="dEmpty">Hozircha qarz yo'q. Yuqoridagi tugmalardan birini bosing.</p>
+      </div>
+
+      <details class="cd" id="dPaidBox" hidden>
+        <summary class="ct">Qaytarilganlar <span id="dPaidN"></span></summary>
+        <div id="dPaid"></div>
+      </details>
+    </section>
+   </div>
+
    <!-- ===== Coming soon ===== -->
    <div class="view" id="v-soon" hidden>
     <header class="hd"><div class="hrow"><b class="logo" id="soonTitle"></b></div></header>
@@ -142,6 +175,29 @@
     <button class="btn" type="submit" id="save">Saqlash</button>
   </form>
 
-  <script src="js/app.js?v=8"></script>
+  <!-- Add debt sheet -->
+  <form class="sheet" id="dSheet" hidden>
+    <div class="grab"></div>
+    <h2 class="sh" id="dTitle">Qarz berdim</h2>
+    <label class="amt">
+      <input id="dAmt" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="Summa">
+      <small>so'm</small>
+    </label>
+    <input class="inp" id="dPerson" placeholder="Kimga? (ism)" maxlength="40" autocomplete="off">
+    <input class="inp" id="dNote" placeholder="Izoh (ixtiyoriy)" maxlength="60">
+    <label class="due">Qaytarish muddati <small>(ixtiyoriy)</small><input class="inp" id="dDue" type="date"></label>
+    <button class="btn" type="submit">Saqlash</button>
+  </form>
+
+  <!-- Options for one debt -->
+  <div class="sheet" id="dAct" hidden>
+    <div class="grab"></div>
+    <h2 class="sh" id="aTitle"></h2>
+    <p class="asub" id="aSub"></p>
+    <button class="btn" type="button" id="aPaid"></button>
+    <button class="btn ghost" type="button" id="aDel">O'chirish</button>
+  </div>
+
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>
