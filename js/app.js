@@ -236,15 +236,8 @@
   const isHayit = HAYIT.some(([a, b]) => ymd >= a && ymd <= b);
   const season = inMD('03-19', '03-23') ? 'navruz' : (m === 12 || m <= 2) ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn';
   const scene = isHayit ? 'hayit' : inMD('12-01', '01-10') ? 'newyear' : season;
-  // the picture in the header corner
+  // Season decoration for every screen's header: picture, snow/petals, New Year lights.
   const SC = window.BARAKAT_SCENES || {};
-  if (SC[scene]) {
-    const box = document.createElement('div');
-    box.className = 'scene';
-    box.innerHTML = '<svg viewBox="0 0 220 170" aria-hidden="true">' + SC[scene] + '</svg>';
-    $('#homeHd').appendChild(box);
-  }
-  // falling things: snow in winter, a few petals or leaves in spring/autumn
   const FX = {
     winter: { n: 28, items: ['dot', 'dot', 'dot', '❄'] },
     spring: { n: 7, items: ['🌸'] },
@@ -252,47 +245,68 @@
     autumn: { n: 7, items: ['🍂', '🍁'] },
     summer: { n: 0, items: [] },
   }[season];
-  const fx = $('#fx');
-  fx.className = 'fx ' + season;
   const rnd = (a, b) => a + Math.random() * (b - a);
-  for (let i = 0; i < FX.n; i++) {
-    const it = FX.items[i % FX.items.length];
-    const el = document.createElement('i');
-    if (it === 'dot') { el.className = 'dot'; el.style.setProperty('--s', rnd(3, 7).toFixed(1) + 'px'); el.style.opacity = rnd(0.45, 0.9).toFixed(2); }
-    else { el.textContent = it; el.style.fontSize = rnd(11, 16).toFixed(0) + 'px'; el.style.opacity = rnd(0.6, 0.9).toFixed(2); }
-    el.style.left = rnd(0, 100).toFixed(1) + '%';
-    el.style.setProperty('--sway', rnd(-30, 30).toFixed(0) + 'px');
-    const dur = rnd(9, 17);
-    el.style.animationDuration = dur.toFixed(1) + 's';
-    el.style.animationDelay = (-rnd(0, dur)).toFixed(1) + 's';
-    fx.appendChild(el);
-  }
-  // confetti once on the big days
-  if (md === '01-01' || md === '03-21' || isHayit) {
-    const C = ['#ffd54a', '#5ed17a', '#5fb4ff', '#ff6b6b', '#fff4e3', '#e85a8a'];
-    for (let i = 0; i < 40; i++) {
-      const c = document.createElement('i');
-      c.className = 'conf';
-      c.style.left = rnd(0, 100).toFixed(1) + '%';
-      c.style.background = C[i % C.length];
-      c.style.setProperty('--sway', rnd(-60, 60).toFixed(0) + 'px');
-      c.style.animationDelay = rnd(0, 1.2).toFixed(2) + 's';
-      c.style.animationDuration = rnd(2.4, 3.6).toFixed(2) + 's';
-      fx.appendChild(c);
+  const lightsOn = inMD('12-01', '01-10');
+
+  function decorate(hd, mini) {
+    hd.classList.add('deco');
+    if (mini) hd.classList.add('mini');
+    let fx = hd.querySelector('.fx');
+    if (!fx) { fx = document.createElement('div'); fx.setAttribute('aria-hidden', 'true'); hd.prepend(fx); }
+    fx.className = 'fx ' + season;
+
+    if (SC[scene]) {
+      const box = document.createElement('div');
+      box.className = 'scene';
+      box.innerHTML = '<svg viewBox="0 0 220 170" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">' + SC[scene] + '</svg>';
+      hd.appendChild(box);
+    }
+
+    const n = mini ? Math.ceil(FX.n / 2) : FX.n;
+    for (let i = 0; i < n; i++) {
+      const it = FX.items[i % FX.items.length];
+      const el = document.createElement('i');
+      if (it === 'dot') { el.className = 'dot'; el.style.setProperty('--s', rnd(3, 7).toFixed(1) + 'px'); el.style.opacity = rnd(0.45, 0.9).toFixed(2); }
+      else { el.textContent = it; el.style.fontSize = rnd(11, 16).toFixed(0) + 'px'; el.style.opacity = rnd(0.6, 0.9).toFixed(2); }
+      el.style.left = rnd(0, 100).toFixed(1) + '%';
+      el.style.setProperty('--sway', rnd(-30, 30).toFixed(0) + 'px');
+      const dur = rnd(9, 17);
+      el.style.animationDuration = dur.toFixed(1) + 's';
+      el.style.animationDelay = (-rnd(0, dur)).toFixed(1) + 's';
+      fx.appendChild(el);
+    }
+
+    // confetti once on the big days (main screen only)
+    if (!mini && (md === '01-01' || md === '03-21' || isHayit)) {
+      const C = ['#ffd54a', '#5ed17a', '#5fb4ff', '#ff6b6b', '#fff4e3', '#e85a8a'];
+      for (let i = 0; i < 40; i++) {
+        const c = document.createElement('i');
+        c.className = 'conf';
+        c.style.left = rnd(0, 100).toFixed(1) + '%';
+        c.style.background = C[i % C.length];
+        c.style.setProperty('--sway', rnd(-60, 60).toFixed(0) + 'px');
+        c.style.animationDelay = rnd(0, 1.2).toFixed(2) + 's';
+        c.style.animationDuration = rnd(2.4, 3.6).toFixed(2) + 's';
+        fx.appendChild(c);
+      }
+    }
+
+    // New Year lights
+    if (lightsOn) {
+      let gl = hd.querySelector('.garland');
+      if (!gl) { gl = document.createElement('div'); gl.className = 'garland'; gl.setAttribute('aria-hidden', 'true'); hd.appendChild(gl); }
+      const C = ['#ffd54a', '#5ed17a', '#5fb4ff', '#ff6b6b', '#fff4e3'];
+      for (let i = 0; i < 24; i++) {
+        const b = document.createElement('i');
+        b.style.setProperty('--c', C[i % C.length]);
+        b.style.setProperty('--d', (i % 3) * 0.5 + 's');
+        gl.appendChild(b);
+      }
+      gl.hidden = false;
+      hd.classList.add('lights');
     }
   }
-  // New Year lights
-  if (inMD('12-01', '01-10')) {
-    const gl = $('#garland'), C = ['#ffd54a', '#5ed17a', '#5fb4ff', '#ff6b6b', '#fff4e3'];
-    for (let i = 0; i < 24; i++) {
-      const b = document.createElement('i');
-      b.style.setProperty('--c', C[i % C.length]);
-      b.style.setProperty('--d', (i % 3) * 0.5 + 's');
-      gl.appendChild(b);
-    }
-    gl.hidden = false;
-    $('#homeHd').classList.add('lights');
-  }
+  document.querySelectorAll('.view > .hd').forEach((hd) => decorate(hd, hd.id !== 'homeHd'));
 
   // 👁 button
   const eye = $('#eye');
