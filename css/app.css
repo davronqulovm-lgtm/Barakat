@@ -255,3 +255,21 @@ details[open].cd summary { margin-bottom: 6px; }
 .hd.mini.lights { padding-bottom: 46px; }
 .hd.mini > .scene { width: 170px; }
 @media (min-width: 900px) { .hd.mini > .scene { width: 260px; } }
+
+/* ===== Budget with debts ===== */
+.alert { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--c, var(--debt)); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; cursor: pointer; }
+.alert span { flex: 1; min-width: 0; }
+.alert small { display: block; color: var(--mute); font-size: 12px; }
+.alert b { white-space: nowrap; }
+.alert::after { content: '›'; color: var(--mute); font-size: 20px; }
+#rAlerts { margin-bottom: 4px; }
+.dg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.dg p { margin: 0; }
+.dg em { display: block; font-style: normal; font-size: 12px; color: var(--mute); }
+.dg b { font-size: 15px; }
+.net { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--mute); }
+.net b { color: var(--ink); font-size: 15px; }
+.chk { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; margin: 0 2px 12px; cursor: pointer; }
+.chk input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--accent); flex: none; }
+.chk small { display: block; color: var(--mute); font-size: 12px; }
+@media (min-width: 900px) { #rAlerts, #rDebtCard { grid-column: 1 / -1; } #rAlerts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } }
