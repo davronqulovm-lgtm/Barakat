@@ -13,6 +13,7 @@ Bot: [@Barakali_oila_bot](https://t.me/Barakali_oila_bot)
 | `css/app.css` | Layout: where things sit on the screen |
 | `js/app.js` | The logic: adding entries, totals, the pie chart, talking to the cloud |
 | `supabase/01_create_entries.sql` | Creates the locked `entries` table (run once in SQL Editor) |
+| `supabase/02_create_debts.sql` | Creates the locked `debts` table for Qarzlar (run once in SQL Editor) |
 | `supabase/functions/api/index.ts` | The "guard" (deployed in Supabase as `dynamic-endpoint`): checks Telegram, then reads/writes only that user's entries |
 
 ## Status

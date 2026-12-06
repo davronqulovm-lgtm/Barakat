@@ -3,7 +3,7 @@
 // Every request from the Mini App carries Telegram's signed "initData".
 // We check that signature with the bot token (kept in Supabase Secrets),
 // so we know exactly which Telegram user is asking. Then we read or write
-// ONLY that user's entries.
+// ONLY that user's entries and debts.
 //
 // Secret needed (Edge Functions → Secrets): TELEGRAM_BOT_TOKEN
 
@@ -68,7 +68,8 @@ Deno.serve(async (req) => {
   // Self-check: tells the app what is set up, without revealing any secret.
   if (body.action === "health") {
     const t = await db.from("entries").select("id", { head: true, count: "exact" }).limit(1);
-    return json({ ok: true, token: !!Deno.env.get("TELEGRAM_BOT_TOKEN"), table: !t.error });
+    const d = await db.from("debts").select("id", { head: true, count: "exact" }).limit(1);
+    return json({ ok: true, token: !!Deno.env.get("TELEGRAM_BOT_TOKEN"), table: !t.error, debts: !d.error });
   }
 
   const uid = await telegramUser(String(body.initData || ""));
@@ -118,6 +119,44 @@ Deno.serve(async (req) => {
     if (!(amt > 0 && amt < 1e12)) return json({ error: "amount" }, 400);
     const { error } = await db.from("entries").update({ amt }).eq("tg_user_id", uid).eq("id", String(body.id || ""));
     if (error) return json({ error: "db" }, 500);
+    return json({ ok: true });
+  }
+
+  // ---------- Qarzlar (debts) ----------
+  const DEBT_COLS = "id,dir,person,amt,note,due,paid,paid_at,created_at";
+
+  if (action === "debts_list") {
+    const { data, error } = await db.from("debts").select(DEBT_COLS)
+      .eq("tg_user_id", uid).order("created_at", { ascending: false }).limit(1000);
+    if (error) return json({ error: "db_debts" }, 500);
+    return json({ debts: data });
+  }
+
+  if (action === "debts_add") {
+    const d = (body.debt || {}) as Record<string, unknown>;
+    const dir = String(d.dir);
+    if (dir !== "lent" && dir !== "borrowed") return json({ error: "dir" }, 400);
+    const amt = Math.round(Number(d.amt));
+    if (!(amt > 0 && amt < 1e12)) return json({ error: "amount" }, 400);
+    const person = cleanText(d.person, 40);
+    if (!person) return json({ error: "person" }, 400);
+    const row = { tg_user_id: uid, dir, person, amt, note: cleanText(d.note, 60), due: isDate(d.due) ? d.due : null };
+    const { data, error } = await db.from("debts").insert(row).select(DEBT_COLS);
+    if (error) return json({ error: "db_debts" }, 500);
+    return json({ debts: data });
+  }
+
+  if (action === "debts_paid") {
+    const paid = body.paid === true;
+    const { data, error } = await db.from("debts").update({ paid, paid_at: paid ? new Date().toISOString() : null })
+      .eq("tg_user_id", uid).eq("id", String(body.id || "")).select(DEBT_COLS);
+    if (error) return json({ error: "db_debts" }, 500);
+    return json({ debts: data });
+  }
+
+  if (action === "debts_delete") {
+    const { error } = await db.from("debts").delete().eq("tg_user_id", uid).eq("id", String(body.id || ""));
+    if (error) return json({ error: "db_debts" }, 500);
     return json({ ok: true });
   }
 

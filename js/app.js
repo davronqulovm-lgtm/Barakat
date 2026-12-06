@@ -98,6 +98,14 @@
       } catch (e) {}
       return 'Sozlash xatosi: maʼlumotlar bazasi xatosi';
     }
+    if (code === 'db_debts') {
+      try {
+        const h = await call('health');
+        if (h.debts === false) return "Sozlash xatosi: 'debts' jadvali yo'q (02 SQL'ni ishga tushiring)";
+      } catch (e) {}
+      return 'Sozlash xatosi: qarzlar bazasi xatosi';
+    }
+    if (code === 'unknown_action') return "Sozlash xatosi: funksiya eski (yangi kodni Deploy qiling)";
     if (code === 'network' || code === 'http_404' || code === 'http_401') {
       return "Sozlash xatosi: funksiyaga ulanib bo'lmadi (" + code + ')';
     }
@@ -277,15 +285,17 @@
   $('#rNext').addEventListener('click', () => shift(1));
 
   // ---------- bottom menu ----------
-  const SOON = { debts: 'Qarzlar', remind: 'Eslatmalar' };
+  const SOON = { remind: 'Eslatmalar' };
   document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
     const tab = b.dataset.tab;
     document.querySelectorAll('.tabs button').forEach((x) => { if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     $('#v-home').hidden = tab !== 'home';
     $('#v-report').hidden = tab !== 'report';
+    $('#v-debts').hidden = tab !== 'debts';
     $('#v-soon').hidden = !SOON[tab];
     if (SOON[tab]) $('#soonTitle').textContent = SOON[tab];
     if (tab === 'report') renderReport();
+    if (tab === 'debts') renderDebts();
     window.scrollTo(0, 0);
     if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
   }));
@@ -316,11 +326,12 @@
     if (tg && tg.BackButton) tg.BackButton.show();
   }
   function closeSheet() {
-    $('#dim').hidden = true; $('#sheet').hidden = true;
+    $('#dim').hidden = true;
+    document.querySelectorAll('.sheet').forEach((x) => { x.hidden = true; });
     if (tg && tg.BackButton) tg.BackButton.hide();
   }
 
-  document.querySelectorAll('.q').forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.kind)));
+  document.querySelectorAll('.q[data-kind]').forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.kind)));
   $('#dim').addEventListener('click', closeSheet);
   if (tg && tg.BackButton) tg.BackButton.onClick(closeSheet);
   $('#amt').addEventListener('input', (e) => { e.target.value = group(e.target.value); });
@@ -351,6 +362,165 @@
     }
   });
 
+  // ---------- Qarzlar (debts) ----------
+  const DEBT_KEY = cloud ? 'barakat-debts' : 'barakat-debts-local';
+  let debts = readLS(DEBT_KEY);
+  const dStatus = (text, bad) => { const el = $('#dSync'); if (!el) return; el.textContent = text; el.classList.toggle('bad', !!bad); };
+  const dayMon = (iso) => { const d = new Date(iso.length === 10 ? iso + 'T00:00:00' : iso); return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3); };
+  const saveDebts = () => writeLS(DEBT_KEY, debts);
+
+  function debtRow(d) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'dt' + (d.paid ? ' done' : '');
+    const left = document.createElement('span');
+    left.textContent = d.person;
+    const meta = document.createElement('em');
+    let m = (d.dir === 'lent' ? 'Qarz berdim' : 'Qarz oldim') + ' · ' + dayMon(d.created_at);
+    if (d.paid && d.paid_at) m = 'Qaytarildi · ' + dayMon(d.paid_at);
+    else if (d.due) {
+      const late = d.due < today();
+      m += late ? ' · Muddati o‘tdi: ' + dayMon(d.due) : ' · Muddat: ' + dayMon(d.due);
+      if (late) meta.className = 'late';
+    }
+    if (d.note) m += ' · ' + d.note;
+    meta.textContent = m;
+    left.appendChild(meta);
+    const amt = document.createElement('b');
+    amt.textContent = money(d.amt);
+    amt.style.color = d.dir === 'lent' ? 'var(--income)' : 'var(--expense)';
+    row.append(left, amt);
+    row.addEventListener('click', () => openAct(d));
+    return row;
+  }
+
+  function renderDebts() {
+    const open = debts.filter((d) => !d.paid);
+    const paid = debts.filter((d) => d.paid);
+    const sum = (dir) => open.filter((d) => d.dir === dir).reduce((a, d) => a + d.amt, 0);
+    $('#dLent').textContent = money(sum('lent'));
+    $('#dBorrowed').textContent = money(sum('borrowed'));
+    $('#dCount').textContent = open.length + ' ta ochiq';
+
+    // soonest due date first; debts without a date after them, newest first
+    open.sort((a, b) => (a.due || '9999') .localeCompare(b.due || '9999') || b.created_at.localeCompare(a.created_at));
+    const box = $('#dOpen'); box.textContent = '';
+    open.forEach((d) => box.appendChild(debtRow(d)));
+    $('#dEmpty').hidden = open.length > 0;
+
+    paid.sort((a, b) => String(b.paid_at).localeCompare(String(a.paid_at)));
+    const pbox = $('#dPaid'); pbox.textContent = '';
+    paid.forEach((d) => pbox.appendChild(debtRow(d)));
+    $('#dPaidBox').hidden = paid.length === 0;
+    $('#dPaidN').textContent = '(' + paid.length + ')';
+  }
+
+  async function syncDebts() {
+    if (!cloud) return;
+    dStatus('Yuklanmoqda…');
+    try {
+      const data = await call('debts_list');
+      debts = data.debts.map((d) => Object.assign(d, { amt: Number(d.amt) }));
+      saveDebts(); renderDebts();
+      dStatus('Bulutda saqlangan ☁️');
+    } catch (e) { dStatus(await explain(e), true); }
+  }
+
+  // add sheet
+  let dDir = 'lent';
+  function openDebtSheet(dir) {
+    dDir = dir;
+    const c = dir === 'lent' ? 'var(--income)' : 'var(--expense)';
+    document.documentElement.style.setProperty('--accent', c);
+    $('#dTitle').textContent = dir === 'lent' ? 'Qarz berdim' : 'Qarz oldim';
+    $('#dTitle').style.color = c;
+    $('#dPerson').placeholder = dir === 'lent' ? 'Kimga berdingiz? (ism)' : 'Kimdan oldingiz? (ism)';
+    $('#dAmt').value = ''; $('#dPerson').value = ''; $('#dNote').value = ''; $('#dDue').value = '';
+    $('#dim').hidden = false; $('#dSheet').hidden = false;
+    setTimeout(() => $('#dAmt').focus(), 50);
+    if (tg && tg.BackButton) tg.BackButton.show();
+  }
+  document.querySelectorAll('[data-dir]').forEach((b) => b.addEventListener('click', () => openDebtSheet(b.dataset.dir)));
+  $('#dAmt').addEventListener('input', (e) => { e.target.value = group(e.target.value); });
+
+  $('#dSheet').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const amt = Number($('#dAmt').value.replace(/\D/g, ''));
+    if (!amt) { $('#dAmt').focus(); return; }
+    const person = $('#dPerson').value.trim();
+    if (!person) { $('#dPerson').focus(); return; }
+    const debt = { dir: dDir, person, amt, note: $('#dNote').value.trim(), due: $('#dDue').value || null };
+    closeSheet();
+    const temp = Object.assign({ id: 'tmp' + Date.now(), paid: false, paid_at: null, created_at: new Date().toISOString() }, debt);
+    debts.push(temp); renderDebts();
+    if (!cloud) { saveDebts(); return; }
+    dStatus('Saqlanmoqda…');
+    try {
+      const data = await call('debts_add', { debt });
+      debts[debts.indexOf(temp)] = Object.assign(data.debts[0], { amt: Number(data.debts[0].amt) });
+      saveDebts(); renderDebts();
+      dStatus('Bulutda saqlangan ☁️');
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    } catch (err) {
+      debts.splice(debts.indexOf(temp), 1); renderDebts();
+      dStatus('Saqlanmadi. ' + await explain(err), true);
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+    }
+  });
+
+  // options for one debt: mark returned / delete
+  let cur = null;
+  function openAct(d) {
+    cur = d;
+    $('#aTitle').textContent = d.person;
+    $('#aSub').textContent = (d.dir === 'lent' ? 'Qarz berdim' : 'Qarz oldim') + ' · ' + money(d.amt) + " so'm" + (d.note ? ' · ' + d.note : '');
+    $('#aPaid').textContent = d.paid ? 'Qaytarilmagan deb belgilash' : (d.dir === 'lent' ? 'Qaytarib berdi ✓' : 'Qaytarib berdim ✓');
+    document.documentElement.style.setProperty('--accent', d.paid ? 'var(--mute)' : 'var(--income)');
+    $('#dim').hidden = false; $('#dAct').hidden = false;
+    if (tg && tg.BackButton) tg.BackButton.show();
+  }
+
+  $('#aPaid').addEventListener('click', async () => {
+    const d = cur; if (!d) return;
+    closeSheet();
+    const before = { paid: d.paid, paid_at: d.paid_at };
+    d.paid = !d.paid; d.paid_at = d.paid ? new Date().toISOString() : null;
+    renderDebts();
+    if (!cloud) { saveDebts(); return; }
+    try {
+      const data = await call('debts_paid', { id: d.id, paid: d.paid });
+      if (data.debts && data.debts[0]) d.paid_at = data.debts[0].paid_at;
+      saveDebts(); renderDebts(); dStatus('Bulutda saqlangan ☁️');
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    } catch (err) {
+      Object.assign(d, before); renderDebts();
+      dStatus("O'zgarmadi. " + await explain(err), true);
+    }
+  });
+
+  function ask(text, yes) {
+    if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) tg.showConfirm(text, (ok) => { if (ok) yes(); });
+    else if (window.confirm(text)) yes();
+  }
+
+  $('#aDel').addEventListener('click', () => {
+    const d = cur; if (!d) return;
+    closeSheet();
+    ask(d.person + ' — ' + money(d.amt) + " so'm.\nBu qarzni o'chirasizmi? Uni qaytib tiklab bo'lmaydi.", async () => {
+      const i = debts.indexOf(d);
+      debts.splice(i, 1); renderDebts();
+      if (!cloud) { saveDebts(); return; }
+      try {
+        await call('debts_delete', { id: d.id });
+        saveDebts(); dStatus("O'chirildi");
+      } catch (err) {
+        debts.splice(i, 0, d); renderDebts();
+        dStatus("O'chirilmadi. " + await explain(err), true);
+      }
+    });
+  });
+
   render();
-  syncFromCloud();
+  renderDebts();
+  syncFromCloud().then(syncDebts);
 })();
