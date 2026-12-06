@@ -9,8 +9,8 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/theme.css?v=9">
-  <link rel="stylesheet" href="css/app.css?v=9">
+  <link rel="stylesheet" href="css/theme.css?v=10">
+  <link rel="stylesheet" href="css/app.css?v=10">
 </head>
 <body>
   <main class="app">
@@ -132,10 +132,15 @@
         <button class="q" style="--c:var(--expense)" data-dir="borrowed"><i>↙</i>Qarz oldim</button>
       </div>
 
-      <div class="cd">
-        <div class="ct">Ochiq qarzlar</div>
-        <div id="dOpen"></div>
-        <p class="empty" id="dEmpty">Hozircha qarz yo'q. Yuqoridagi tugmalardan birini bosing.</p>
+      <div class="cd dcol">
+        <div class="ct" style="color:var(--income)">Menga qarzdorlar</div>
+        <div id="dOpenLent"></div>
+        <p class="empty" id="dEmptyLent">Hech kim sizga qarzdor emas.</p>
+      </div>
+      <div class="cd dcol">
+        <div class="ct" style="color:var(--expense)">Mening qarzlarim</div>
+        <div id="dOpenBorrowed"></div>
+        <p class="empty" id="dEmptyBorrowed">Sizda qarz yo'q. 👍</p>
       </div>
 
       <details class="cd" id="dPaidBox" hidden>
@@ -198,6 +203,6 @@
     <button class="btn ghost" type="button" id="aDel">O'chirish</button>
   </div>
 
-  <script src="js/app.js?v=9"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>
