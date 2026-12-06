@@ -404,9 +404,12 @@
 
     // soonest due date first; debts without a date after them, newest first
     open.sort((a, b) => (a.due || '9999') .localeCompare(b.due || '9999') || b.created_at.localeCompare(a.created_at));
-    const box = $('#dOpen'); box.textContent = '';
-    open.forEach((d) => box.appendChild(debtRow(d)));
-    $('#dEmpty').hidden = open.length > 0;
+    ['Lent', 'Borrowed'].forEach((k) => {
+      const list = open.filter((d) => d.dir === k.toLowerCase());
+      const box = $('#dOpen' + k); box.textContent = '';
+      list.forEach((d) => box.appendChild(debtRow(d)));
+      $('#dEmpty' + k).hidden = list.length > 0;
+    });
 
     paid.sort((a, b) => String(b.paid_at).localeCompare(String(a.paid_at)));
     const pbox = $('#dPaid'); pbox.textContent = '';
