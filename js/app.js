@@ -7,6 +7,17 @@
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
 
+  const $ = (s) => document.querySelector(s);
+  // languages (if js/i18n.js didn't load, keep working in Oʻzbekcha)
+  const L = window.I18N || {
+    lang: 'uz', LANGS: { uz: 'Oʻzbekcha' }, translatePage() {}, setLang() {},
+    MONTHS: ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'],
+    t: (s, v) => (v ? String(s).replace(/\{([a-z]+)\}/g, (m, k) => (k in v ? v[k] : m)) : s),
+  };
+  const t = L.t;
+  const SOM = t("so'm");
+  L.translatePage();
+
   // Full-screen button (Telegram 8.0 and newer)
   const canFull = !!(tg && tg.requestFullscreen && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0'));
   function setFsIcon() {
@@ -24,16 +35,6 @@
     setFsIcon();
   }
 
-  const $ = (s) => document.querySelector(s);
-  // languages (if js/i18n.js didn't load, keep working in Oʻzbekcha)
-  const L = window.I18N || {
-    lang: 'uz', LANGS: { uz: 'Oʻzbekcha' }, translatePage() {}, setLang() {},
-    MONTHS: ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'],
-    t: (s, v) => (v ? String(s).replace(/\{([a-z]+)\}/g, (m, k) => (k in v ? v[k] : m)) : s),
-  };
-  const t = L.t;
-  const SOM = t("so'm");
-  L.translatePage();
   const OLD_KEY = 'barakat-entries';   // entries saved on the phone before cloud saving
   const CACHE_KEY = 'barakat-cache';  // copy of the cloud entries, for instant start
   const MONTHS = L.MONTHS;
