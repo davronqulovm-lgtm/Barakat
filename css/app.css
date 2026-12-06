@@ -163,3 +163,19 @@ details[open].cd summary { margin-bottom: 6px; }
   #v-debts .k2, #v-debts .q2 { gap: 16px; }
   #v-debts .q { min-height: 80px; }
 }
+
+/* ===== Eslatma ===== */
+.addbig { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--card); border: 1px dashed var(--header); border-radius: var(--radius-btn); color: var(--header); font-weight: 800; font-size: 15px; min-height: 56px; margin-bottom: 12px; cursor: pointer; }
+.addbig i { font-style: normal; width: 28px; height: 28px; line-height: 28px; border-radius: 50%; background: var(--header); color: #fff; font-size: 18px; }
+.info p { font-size: 13.5px; color: var(--mute); }
+.info b { color: var(--ink); }
+.link { background: none; border: 0; padding: 8px 0 0; color: var(--header); font-weight: 700; font-size: 14px; cursor: pointer; text-decoration: underline; }
+.dt em.soon { color: var(--balance); font-weight: 700; }
+#rmSheet .seg { margin: 4px 0 12px; }
+#rmSheet .amt input { font-size: 28px; }
+@media (min-width: 900px) {
+  #v-remind .pad { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+  #v-remind .addbig { grid-column: 1 / -1; max-width: 360px; }
+  #v-remind .cd:first-of-type { grid-row: span 2; }
+  #rmDoneBox { grid-column: 1 / -1; }
+}
