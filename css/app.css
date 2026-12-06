@@ -214,3 +214,31 @@ details[open].cd summary { margin-bottom: 6px; }
   .fx i { display: none; }
 }
 .home-hd.lights { padding-bottom: 34px; }
+
+/* seasonal picture in the header corner */
+.home-hd > .scene { position: absolute; right: 0; bottom: 0; width: 220px; height: 170px; z-index: 0; pointer-events: none; }
+.home-hd.lights > .scene { bottom: 22px; }
+.scene svg { width: 100%; height: 100%; display: block; overflow: visible; }
+@media (max-width: 899px) {
+  .home-hd > .scene { width: 150px; height: 116px; right: -8px; opacity: .95; }
+}
+@media (min-width: 900px) {
+  .home-hd > .scene { right: max(24px, calc((100% - 1100px) / 2 + 24px)); width: 260px; height: 200px; }
+}
+.scene .tw { animation: twinkle 2.2s ease-in-out infinite; }
+.scene .sway { animation: sway 4s ease-in-out infinite; }
+.scene .spin { animation: spin 18s linear infinite; }
+.scene .steam { animation: steam 3s ease-in-out infinite; }
+.scene .fly { animation: fly 3s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes steam { 0% { transform: translateY(6px); opacity: 0; } 40% { opacity: .85; } 100% { transform: translateY(-10px); opacity: 0; } }
+@keyframes fly { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.fx i.conf { width: 7px; height: 11px; border-radius: 2px; top: -14px; animation: confetti ease-in 1 forwards; }
+@keyframes confetti { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--sway), 300px) rotate(540deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } }
+.home-hd > .scene { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%); mask-image: linear-gradient(to right, transparent 0, #000 22%); }
+@media (max-width: 899px) { .home-hd > .scene { width: 175px; height: 135px; right: -6px; } }
+@media (min-width: 900px) { .home-hd > .scene { width: 340px; height: 263px; bottom: 0; } .home-hd.lights > .scene { bottom: 18px; } }
+@media (min-width: 900px) { .home-hd > .scene { width: 300px; height: 232px; right: max(150px, calc((100% - 1100px) / 2 + 150px)); } }
+@media (min-width: 900px) { .home-hd > .scene { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%, #000 88%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 22%, #000 88%, transparent 100%); } }
