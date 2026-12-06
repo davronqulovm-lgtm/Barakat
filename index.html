@@ -9,8 +9,8 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/theme.css?v=15">
-  <link rel="stylesheet" href="css/app.css?v=15">
+  <link rel="stylesheet" href="css/theme.css?v=16">
+  <link rel="stylesheet" href="css/app.css?v=16">
 </head>
 <body>
   <main class="app">
@@ -191,13 +191,48 @@
         <p class="empty" id="rmEmpty">Hozircha eslatma yo'q. Masalan: internet, kommunal, kredit to'lovi.</p>
       </div>
       <div class="cd info">
-        <p>🤖 Bot har kuni soat <b>09:00</b> da Telegram'ga xabar yuboradi: to'lovdan <b>1 kun oldin</b> va <b>o'sha kuni</b>. Qarzlarni qaytarish muddatini ham eslatadi.</p>
+        <p id="rmInfo"></p>
         <button type="button" class="link" id="rmTest">Sinov xabarini yuborish</button>
       </div>
       <details class="cd" id="rmDoneBox" hidden>
         <summary class="ct">Bajarilganlar <span id="rmDoneN"></span></summary>
         <div id="rmDone"></div>
       </details>
+    </section>
+   </div>
+
+   <!-- ===== Sozlamalar (Settings) ===== -->
+   <div class="view" id="v-settings" hidden>
+    <header class="hd">
+      <div class="hrow"><b class="logo">Sozlamalar</b></div>
+      <div class="sync">Pulingizga barakat.</div>
+    </header>
+    <div class="suz" aria-hidden="true"></div>
+    <section class="pad">
+      <div class="cd prof">
+        <div class="ava" id="sAva" aria-hidden="true"></div>
+        <div class="pinfo"><b id="sName" translate="no"></b><small>Telegram ID: <span id="sId" translate="no">—</span></small></div>
+      </div>
+      <div class="cd">
+        <div class="ct">Til</div>
+        <div class="langs" id="sLangs" translate="no"></div>
+      </div>
+      <div class="cd">
+        <div class="ct">Koʻrinish</div>
+        <label class="sw">
+          <span>Raqamlarni yashirish<small>Ilova ochilganda summalar yashirin boʻladi</small></span>
+          <input type="checkbox" id="sHide"><i aria-hidden="true"></i>
+        </label>
+      </div>
+      <div class="cd">
+        <div class="ct">Oila byudjeti</div>
+        <p class="empty">Tez orada: oila aʼzolarini qoʻshib, ularning daromad va xarajatlarini bir joyda koʻrasiz. 👨‍👩‍👧</p>
+      </div>
+      <div class="cd">
+        <div class="ct">Ilova haqida</div>
+        <p class="empty"><span translate="no">Barakat 1.4</span> · <span>Pulingizga barakat.</span></p>
+        <p class="empty" id="sBotNote">Bot xabarlari hozircha oʻzbek tilida keladi.</p>
+      </div>
     </section>
    </div>
 
@@ -215,6 +250,7 @@
     <button type="button" data-tab="report"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v8h8"/></svg>Hisobot</button>
     <button type="button" data-tab="debts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>Qarzlar</button>
     <button type="button" data-tab="remind"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M5 4 3 6M19 4l2 2"/></svg>Eslatma</button>
+    <button type="button" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Sozlamalar</button>
   </nav>
 
   <!-- Add entry sheet (slides up from the bottom) -->
@@ -282,7 +318,8 @@
     <button class="btn ghost" type="button" id="rmADel">O'chirish</button>
   </div>
 
-  <script src="js/scenes.js?v=15"></script>
-  <script src="js/app.js?v=15"></script>
+  <script src="js/i18n.js?v=16"></script>
+  <script src="js/scenes.js?v=16"></script>
+  <script src="js/app.js?v=16"></script>
 </body>
 </html>
