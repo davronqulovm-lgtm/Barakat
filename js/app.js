@@ -54,7 +54,7 @@
   const cloud = !!initData;            // only inside Telegram can we prove who the user is
   let entries = cloud ? readLS(CACHE_KEY) : readLS(OLD_KEY);
 
-  function status(text, bad) { const el = $('#sync'); el.textContent = text; el.classList.toggle('bad', !!bad); }
+  function status(text, bad) { const el = $('#sync'); if (!el) return; el.textContent = text; el.classList.toggle('bad', !!bad); }
 
   async function call(action, extra) {
     let r;
@@ -62,13 +62,28 @@
       r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ initData, action }, extra || {})) });
     } catch (e) { throw new Error('network'); }
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || ('http_' + r.status));
+    if (!r.ok) {
+      if (data.error === 'private') { showPrivate(data.id); throw new Error('private'); }
+      throw new Error(data.error || ('http_' + r.status));
+    }
     return data;
+  }
+
+  // Private mode: someone who isn't on the owner's list sees only this message.
+  function showPrivate(id) {
+    try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+    document.body.innerHTML =
+      '<div class="private"><div class="private-icon">🔒</div>' +
+      '<h2>Bu ilova shaxsiy</h2>' +
+      "<p>Barakat hozircha faqat egasi uchun ishlaydi.</p>" +
+      (id ? '<p class="private-id">Sizning Telegram ID: <b>' + String(Number(id)) + '</b></p>' : '') +
+      '</div>';
   }
 
   // When something fails, find out exactly what, and say it plainly.
   async function explain(err) {
     const code = (err && err.message) || '';
+    if (code === 'private') return '';
     if (code === 'not_telegram') {
       try {
         const h = await call('health');

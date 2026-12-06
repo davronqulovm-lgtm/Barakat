@@ -128,3 +128,11 @@ button, input { font: inherit; color: inherit; }
   .sheet { top: 50%; bottom: auto; left: 50%; right: auto; width: 520px; transform: translate(-50%, -50%); border-radius: 24px; padding-bottom: 20px; }
   .grab { display: none; }
 }
+
+/* private mode: shown to anyone who isn't on the owner's list */
+.private{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;background:var(--bg);color:var(--ink);font-family:var(--font)}
+.private-icon{font-size:56px;margin-bottom:8px}
+.private h2{margin:0 0 8px;color:var(--header)}
+.private p{margin:4px 0;color:var(--mute)}
+.private-id{margin-top:18px!important;padding:10px 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-btn)}
+.private-id b{color:var(--ink)}
