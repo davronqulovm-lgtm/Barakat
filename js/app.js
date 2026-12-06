@@ -43,7 +43,11 @@
   };
 
   // ---------- helpers ----------
-  const money = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtMoney = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // 👁 hide numbers: when on, amounts show as dots everywhere (remembered on this device)
+  let hideNum = false;
+  try { hideNum = localStorage.getItem('barakat-hide') === '1'; } catch (e) {}
+  const money = (n) => hideNum ? '•••••' : fmtMoney(n);
   const group = (v) => { const d = String(v).replace(/\D/g, ''); return d ? Number(d).toLocaleString('en-US') : ''; };
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
@@ -142,10 +146,168 @@
   }
 
   // ---------- greeting ----------
-  const name = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name;
-  if (name) $('#hello').textContent = 'Assalomu alaykum, ' + name + '!';
+  // Telegram name, written in Latin letters (Муроджон → Murodjon)
+  const CYR = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'j',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'x',ц:'ts',ч:'ch',ш:'sh',щ:'sh',ъ:'ʼ',ы:'i',ь:'',э:'e',ю:'yu',я:'ya',ў:'oʻ',қ:'q',ғ:'gʻ',ҳ:'h' };
+  function latin(t) {
+    let out = '';
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i], low = ch.toLowerCase();
+      let r = CYR[low];
+      if (r === undefined) { out += ch; continue; }
+      if (low === 'е' && (i === 0 || /[\s\-аеёиоуэюяў]/i.test(t[i - 1]))) r = 'ye'; // Е at the start → Ye
+      if (ch !== low && r) r = r[0].toUpperCase() + r.slice(1);
+      out += r;
+    }
+    return out;
+  }
+  const rawName = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name;
+  const name = rawName ? latin(rawName) : '';
   const now = new Date();
   $('#month').textContent = MONTHS[now.getMonth()] + ' ' + now.getFullYear();
+
+  function greet() {
+    const h = new Date().getHours();
+    const n = name ? ', ' + name : '';
+    let g;
+    if (h >= 5 && h < 11) g = '☀️ Xayrli tong' + n + '!';
+    else if (h >= 11 && h < 17) g = '🌤️ Kuningiz xayrli oʻtsin' + n + '!';
+    else if (h >= 17 && h < 22) g = '🌆 Xayrli kech' + n + '!';
+    else g = '🌙 Xayrli tun' + n + ', dam oling';
+    $('#hello').textContent = g;
+  }
+  greet();
+  setInterval(greet, 10 * 60 * 1000);
+
+  // proverb of the day (Uzbek folk proverbs) — changes every day
+  // line of the day — family, the future, work and barakat (folk proverbs + warm wishes)
+  const SAYINGS = [
+    'Ahil oila — barakali uy.',
+    'Ota rozi — Xudo rozi.',
+    'Mehnatning tagi — rohat.',
+    'Tomchi-tomchi koʻl boʻlur.',
+    'Yaxshi niyat — yarim davlat.',
+    'Sabr tagi — sariq oltin.',
+    'Halol mehnat bilan topilgan pulning barakasi boʻladi.',
+    'Bugungi kichik tejash — farzandlaringizning ertangi quvonchi.',
+    'Oilangiz bilan oʻtgan har bir kun — eng katta boylik.',
+    'Kelajak bugun qoʻygan qadamingizdan boshlanadi.',
+    'Har bir jamgʻarilgan soʻm — orzungiz sari bir qadam.',
+    'Bugun ekkan niholingiz ertaga soya beradi.',
+    'Shukr qilingan uyga baraka keladi.',
+    'Farzandlarga eng yaxshi meros — yaxshi tarbiya va bilim.',
+    'Rejali oila — xotirjam oila.',
+    'Mehnat qilgan qoʻl hech qachon boʻsh qolmaydi.',
+    'Ota-onangizni xursand qilish — eng yaxshi sarmoya.',
+    'Kichik orzular — katta kelajakning boshlanishi.',
+    'Pul qaytib keladi, oila bilan oʻtgan vaqt esa qaytmaydi.',
+    'Bugun qilgan mehnatingiz — ertangi xotirjamligingiz.',
+  ];
+  const dayNo = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
+  $('#say').textContent = '“' + SAYINGS[dayNo % SAYINGS.length] + '”';
+
+  // seasons and holidays
+  const md = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const ymd = now.getFullYear() + '-' + md;
+  const inMD = (a, b) => (a <= b ? md >= a && md <= b : md >= a || md <= b); // b < a wraps over New Year
+  // Hayit dates move every year (Muslim Board announces them) — approximate, update yearly
+  const HAYIT = [
+    ['2027-03-09', '2027-03-11', '🌙 Ramazon hayiti muborak!'],
+    ['2027-05-16', '2027-05-18', '🐑 Qurbon hayiti muborak!'],
+  ];
+  let fest = '';
+  HAYIT.forEach(([a, b, t]) => { if (ymd >= a && ymd <= b) fest = t; });
+  if (!fest) {
+    const until = (mm, dd) => { const t = new Date(now.getFullYear(), mm - 1, dd); return Math.round((t - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5); };
+    if (inMD('12-01', '12-30')) fest = '🎄 Yangi yilga ' + until(12, 31) + ' kun qoldi!';
+    else if (md === '12-31') fest = '🎄 Bugun Yangi yil kechasi!';
+    else if (inMD('01-01', '01-10')) fest = '🎉 Yangi yilingiz muborak!';
+    else if (inMD('03-01', '03-18')) fest = '🌷 Navroʻzga ' + until(3, 21) + ' kun qoldi!';
+    else if (md === '01-14') fest = '🇺🇿 Vatan himoyachilari kuni muborak!';
+    else if (md === '03-08') fest = '💐 8-Mart bayrami muborak!';
+    else if (inMD('03-19', '03-23')) fest = '🌷 Navroʻz muborak!';
+    else if (md === '05-09') fest = '🕊️ Xotira va qadrlash kuni';
+    else if (md === '09-01') fest = '🇺🇿 Mustaqillik kuni muborak!';
+    else if (md === '10-01') fest = '💐 Ustozlar va murabbiylar kuni muborak!';
+    else if (md === '12-08') fest = '📜 Konstitutsiya kuni muborak!';
+  }
+  if (fest) { $('#fest').textContent = fest; $('#fest').hidden = false; }
+
+  const m = now.getMonth() + 1;
+  const isHayit = HAYIT.some(([a, b]) => ymd >= a && ymd <= b);
+  const season = inMD('03-19', '03-23') ? 'navruz' : (m === 12 || m <= 2) ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn';
+  const scene = isHayit ? 'hayit' : inMD('12-01', '01-10') ? 'newyear' : season;
+  // the picture in the header corner
+  const SC = window.BARAKAT_SCENES || {};
+  if (SC[scene]) {
+    const box = document.createElement('div');
+    box.className = 'scene';
+    box.innerHTML = '<svg viewBox="0 0 220 170" aria-hidden="true">' + SC[scene] + '</svg>';
+    $('#homeHd').appendChild(box);
+  }
+  // falling things: snow in winter, a few petals or leaves in spring/autumn
+  const FX = {
+    winter: { n: 28, items: ['dot', 'dot', 'dot', '❄'] },
+    spring: { n: 7, items: ['🌸'] },
+    navruz: { n: 7, items: ['🌸', '🌷'] },
+    autumn: { n: 7, items: ['🍂', '🍁'] },
+    summer: { n: 0, items: [] },
+  }[season];
+  const fx = $('#fx');
+  fx.className = 'fx ' + season;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < FX.n; i++) {
+    const it = FX.items[i % FX.items.length];
+    const el = document.createElement('i');
+    if (it === 'dot') { el.className = 'dot'; el.style.setProperty('--s', rnd(3, 7).toFixed(1) + 'px'); el.style.opacity = rnd(0.45, 0.9).toFixed(2); }
+    else { el.textContent = it; el.style.fontSize = rnd(11, 16).toFixed(0) + 'px'; el.style.opacity = rnd(0.6, 0.9).toFixed(2); }
+    el.style.left = rnd(0, 100).toFixed(1) + '%';
+    el.style.setProperty('--sway', rnd(-30, 30).toFixed(0) + 'px');
+    const dur = rnd(9, 17);
+    el.style.animationDuration = dur.toFixed(1) + 's';
+    el.style.animationDelay = (-rnd(0, dur)).toFixed(1) + 's';
+    fx.appendChild(el);
+  }
+  // confetti once on the big days
+  if (md === '01-01' || md === '03-21' || isHayit) {
+    const C = ['#ffd54a', '#5ed17a', '#5fb4ff', '#ff6b6b', '#fff4e3', '#e85a8a'];
+    for (let i = 0; i < 40; i++) {
+      const c = document.createElement('i');
+      c.className = 'conf';
+      c.style.left = rnd(0, 100).toFixed(1) + '%';
+      c.style.background = C[i % C.length];
+      c.style.setProperty('--sway', rnd(-60, 60).toFixed(0) + 'px');
+      c.style.animationDelay = rnd(0, 1.2).toFixed(2) + 's';
+      c.style.animationDuration = rnd(2.4, 3.6).toFixed(2) + 's';
+      fx.appendChild(c);
+    }
+  }
+  // New Year lights
+  if (inMD('12-01', '01-10')) {
+    const gl = $('#garland'), C = ['#ffd54a', '#5ed17a', '#5fb4ff', '#ff6b6b', '#fff4e3'];
+    for (let i = 0; i < 24; i++) {
+      const b = document.createElement('i');
+      b.style.setProperty('--c', C[i % C.length]);
+      b.style.setProperty('--d', (i % 3) * 0.5 + 's');
+      gl.appendChild(b);
+    }
+    gl.hidden = false;
+    $('#homeHd').classList.add('lights');
+  }
+
+  // 👁 button
+  const eye = $('#eye');
+  function setEye() {
+    eye.setAttribute('aria-pressed', String(hideNum));
+    eye.setAttribute('aria-label', hideNum ? 'Raqamlarni koʻrsatish' : 'Raqamlarni yashirish');
+  }
+  setEye();
+  eye.addEventListener('click', () => {
+    hideNum = !hideNum;
+    try { localStorage.setItem('barakat-hide', hideNum ? '1' : '0'); } catch (e) {}
+    setEye();
+    render(); renderDebts(); renderRem();
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+  });
 
   // ---------- pie chart ----------
   function drawPie(parts, svg) {

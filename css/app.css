@@ -179,3 +179,66 @@ details[open].cd summary { margin-bottom: 6px; }
   #v-remind .cd:first-of-type { grid-row: span 2; }
   #rmDoneBox { grid-column: 1 / -1; }
 }
+
+/* ===== Warm Asosiy: greeting, proverb, seasons, hide numbers ===== */
+.home-hd { position: relative; overflow: hidden; }
+.home-hd > *:not(.fx) { position: relative; z-index: 1; }
+.home-hd .hello { font-size: 17px; font-weight: 800; opacity: 1; }
+.say { font-size: 13px; font-style: italic; opacity: .85; margin-top: 2px; }
+.fest { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: var(--pattern); color: var(--ink); font-weight: 800; font-size: 13px; }
+
+.eye { vertical-align: middle; margin-left: 6px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,244,227,.5); background: rgba(255,255,255,.08); color: var(--header-ink); display: inline-grid; place-items: center; cursor: pointer; }
+.eye svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.eye .ec { display: none; }
+.eye[aria-pressed="true"] .eo { display: none; }
+.eye[aria-pressed="true"] .ec { display: inline; }
+
+/* falling snow / petals / leaves */
+.fx { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.fx i { position: absolute; top: -24px; font-style: normal; line-height: 1; color: #fff; animation: fall linear infinite; will-change: transform; }
+.fx i.dot { width: var(--s); height: var(--s); border-radius: 50%; background: #fff; }
+@keyframes fall {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  50%  { transform: translate(var(--sway), 160px) rotate(180deg); }
+  100% { transform: translate(0, 340px) rotate(360deg); }
+}
+.fx.summer { background: radial-gradient(circle at 92% 0%, rgba(255,214,120,.35), transparent 45%); }
+
+/* New Year garland along the bottom of the header */
+.garland { position: absolute !important; left: 0; right: 0; bottom: 4px; height: 14px; display: flex; justify-content: space-around; }
+.garland i { width: 9px; height: 12px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--c); box-shadow: 0 0 8px var(--c); animation: twinkle 1.6s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx i, .garland i { animation: none; }
+  .fx i { display: none; }
+}
+.home-hd.lights { padding-bottom: 34px; }
+
+/* seasonal picture in the header corner */
+.home-hd > .scene { position: absolute; right: 0; bottom: 0; width: 220px; height: 170px; z-index: 0; pointer-events: none; }
+.home-hd.lights > .scene { bottom: 22px; }
+.scene svg { width: 100%; height: 100%; display: block; overflow: visible; }
+@media (max-width: 899px) {
+  .home-hd > .scene { width: 150px; height: 116px; right: -8px; opacity: .95; }
+}
+@media (min-width: 900px) {
+  .home-hd > .scene { right: max(24px, calc((100% - 1100px) / 2 + 24px)); width: 260px; height: 200px; }
+}
+.scene .tw { animation: twinkle 2.2s ease-in-out infinite; }
+.scene .sway { animation: sway 4s ease-in-out infinite; }
+.scene .spin { animation: spin 18s linear infinite; }
+.scene .steam { animation: steam 3s ease-in-out infinite; }
+.scene .fly { animation: fly 3s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes steam { 0% { transform: translateY(6px); opacity: 0; } 40% { opacity: .85; } 100% { transform: translateY(-10px); opacity: 0; } }
+@keyframes fly { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.fx i.conf { width: 7px; height: 11px; border-radius: 2px; top: -14px; animation: confetti ease-in 1 forwards; }
+@keyframes confetti { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--sway), 300px) rotate(540deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } }
+.home-hd > .scene { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%); mask-image: linear-gradient(to right, transparent 0, #000 22%); }
+@media (max-width: 899px) { .home-hd > .scene { width: 175px; height: 135px; right: -6px; } }
+@media (min-width: 900px) { .home-hd > .scene { width: 340px; height: 263px; bottom: 0; } .home-hd.lights > .scene { bottom: 18px; } }
+@media (min-width: 900px) { .home-hd > .scene { width: 300px; height: 232px; right: max(150px, calc((100% - 1100px) / 2 + 150px)); } }
+@media (min-width: 900px) { .home-hd > .scene { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%, #000 88%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 22%, #000 88%, transparent 100%); } }
