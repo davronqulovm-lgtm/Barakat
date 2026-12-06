@@ -12,7 +12,7 @@
   function setFsIcon() {
     const b = document.getElementById('fsBtn');
     if (!b) return;
-    b.setAttribute('aria-label', tg.isFullscreen ? "To'liq ekrandan chiqish" : "To'liq ekran");
+    b.setAttribute('aria-label', tg.isFullscreen ? t("To'liq ekrandan chiqish") : t("To'liq ekran"));
   }
   if (canFull) {
     const b = document.getElementById('fsBtn');
@@ -25,9 +25,12 @@
   }
 
   const $ = (s) => document.querySelector(s);
+  const L = window.I18N, t = L.t;
+  const SOM = t("so'm");
+  L.translatePage();
   const OLD_KEY = 'barakat-entries';   // entries saved on the phone before cloud saving
   const CACHE_KEY = 'barakat-cache';  // copy of the cloud entries, for instant start
-  const MONTHS = ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+  const MONTHS = L.MONTHS;
 
   // Categories for each button
   const CATS = {
@@ -78,9 +81,9 @@
     try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
     document.body.innerHTML =
       '<div class="private"><div class="private-icon">🔒</div>' +
-      '<h2>Bu ilova shaxsiy</h2>' +
-      "<p>Barakat hozircha faqat egasi uchun ishlaydi.</p>" +
-      (id ? '<p class="private-id">Sizning Telegram ID: <b>' + String(Number(id)) + '</b></p>' : '') +
+      '<h2>' + t('Bu ilova shaxsiy') + '</h2>' +
+      '<p>' + t('Barakat hozircha faqat egasi uchun ishlaydi.') + '</p>' +
+      (id ? '<p class="private-id">' + t('Sizning Telegram ID:') + ' <b>' + String(Number(id)) + '</b></p>' : '') +
       '</div>';
   }
 
@@ -91,43 +94,43 @@
     if (code === 'not_telegram') {
       try {
         const h = await call('health');
-        if (!h.token) return "Sozlash xatosi: Supabase Secrets'da TELEGRAM_BOT_TOKEN yo'q";
+        if (!h.token) return t("Sozlash xatosi: Supabase Secrets'da TELEGRAM_BOT_TOKEN yo'q");
       } catch (e) {}
-      return "Sozlash xatosi: bot tokeni mos kelmadi (Secrets'dagi tokenni tekshiring)";
+      return t("Sozlash xatosi: bot tokeni mos kelmadi (Secrets'dagi tokenni tekshiring)");
     }
     if (code === 'db') {
       try {
         const h = await call('health');
-        if (!h.table) return "Sozlash xatosi: 'entries' jadvali yo'q (SQL'ni ishga tushiring)";
+        if (!h.table) return t("Sozlash xatosi: 'entries' jadvali yo'q (SQL'ni ishga tushiring)");
       } catch (e) {}
-      return 'Sozlash xatosi: maʼlumotlar bazasi xatosi';
+      return t('Sozlash xatosi: maʼlumotlar bazasi xatosi');
     }
     if (code === 'db_debts') {
       try {
         const h = await call('health');
-        if (h.debts === false) return "Sozlash xatosi: 'debts' jadvali yo'q (02 SQL'ni ishga tushiring)";
+        if (h.debts === false) return t("Sozlash xatosi: 'debts' jadvali yo'q (02 SQL'ni ishga tushiring)");
       } catch (e) {}
-      return 'Sozlash xatosi: qarzlar bazasi xatosi';
+      return t('Sozlash xatosi: qarzlar bazasi xatosi');
     }
     if (code === 'db_rem') {
       try {
         const h = await call('health');
-        if (h.reminders === false) return "Sozlash xatosi: 'reminders' jadvali yo'q (03 SQL'ni ishga tushiring)";
+        if (h.reminders === false) return t("Sozlash xatosi: 'reminders' jadvali yo'q (03 SQL'ni ishga tushiring)");
       } catch (e) {}
-      return 'Sozlash xatosi: eslatmalar bazasi xatosi';
+      return t('Sozlash xatosi: eslatmalar bazasi xatosi');
     }
-    if (code === 'tg_send') return "Bot xabar yubora olmadi (botda /start bosilganmi?)";
-    if (code === 'unknown_action') return "Sozlash xatosi: funksiya eski (yangi kodni Deploy qiling)";
+    if (code === 'tg_send') return t("Bot xabar yubora olmadi (botda /start bosilganmi?)");
+    if (code === 'unknown_action') return t("Sozlash xatosi: funksiya eski (yangi kodni Deploy qiling)");
     if (code === 'network' || code === 'http_404' || code === 'http_401') {
-      return "Sozlash xatosi: funksiyaga ulanib bo'lmadi (" + code + ')';
+      return t("Sozlash xatosi: funksiyaga ulanib bo'lmadi ({c})", { c: code });
     }
-    return 'Xato: ' + code;
+    return t('Xato: {c}', { c: code });
   }
   const fromRow = (r) => ({ id: r.id, kind: r.kind, cat: r.cat, amt: Number(r.amt), note: r.note, date: r.date, t: Date.parse(r.created_at) });
 
   async function syncFromCloud() {
-    if (!cloud) { status("Faqat shu qurilmada (Telegram'dan oching)"); return; }
-    status('Yuklanmoqda…');
+    if (!cloud) { status(t("Faqat shu qurilmada (Telegram'dan oching)")); return; }
+    status(t('Yuklanmoqda…'));
     try {
       // one time: move entries that were saved on the phone into the cloud
       const old = readLS(OLD_KEY);
@@ -139,7 +142,7 @@
       entries = data.entries.map(fromRow);
       writeLS(CACHE_KEY, entries);
       render();
-      status('Bulutda saqlangan ☁️');
+      status(t('Bulutda saqlangan ☁️'));
     } catch (e) {
       status(await explain(e), true);
     }
@@ -161,7 +164,8 @@
     return out;
   }
   const rawName = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name;
-  const name = rawName ? latin(rawName) : '';
+  // Latin letters for Oʻzbekcha and English; Cyrillic languages keep the name as written
+  const name = rawName ? (L.lang === 'uz' || L.lang === 'en' ? latin(rawName) : rawName) : '';
   const now = new Date();
   $('#month').textContent = MONTHS[now.getMonth()] + ' ' + now.getFullYear();
 
@@ -169,16 +173,15 @@
     const h = new Date().getHours();
     const n = name ? ', ' + name : '';
     let g;
-    if (h >= 5 && h < 11) g = '☀️ Xayrli tong' + n + '!';
-    else if (h >= 11 && h < 17) g = '🌤️ Kuningiz xayrli oʻtsin' + n + '!';
-    else if (h >= 17 && h < 22) g = '🌆 Xayrli kech' + n + '!';
-    else g = '🌙 Xayrli tun' + n + ', dam oling';
-    $('#hello').textContent = g;
+    if (h >= 5 && h < 11) g = '☀️ Xayrli tong{n}!';
+    else if (h >= 11 && h < 17) g = '🌤️ Kuningiz xayrli oʻtsin{n}!';
+    else if (h >= 17 && h < 22) g = '🌆 Xayrli kech{n}!';
+    else g = '🌙 Xayrli tun{n}, dam oling';
+    $('#hello').textContent = t(g, { n });
   }
   greet();
   setInterval(greet, 10 * 60 * 1000);
 
-  // proverb of the day (Uzbek folk proverbs) — changes every day
   // line of the day — family, the future, work and barakat (folk proverbs + warm wishes)
   const SAYINGS = [
     'Ahil oila — barakali uy.',
@@ -203,7 +206,7 @@
     'Bugun qilgan mehnatingiz — ertangi xotirjamligingiz.',
   ];
   const dayNo = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
-  $('#say').textContent = '“' + SAYINGS[dayNo % SAYINGS.length] + '”';
+  $('#say').textContent = '“' + t(SAYINGS[dayNo % SAYINGS.length]) + '”';
 
   // seasons and holidays
   const md = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
@@ -215,13 +218,13 @@
     ['2027-05-16', '2027-05-18', '🐑 Qurbon hayiti muborak!'],
   ];
   let fest = '';
-  HAYIT.forEach(([a, b, t]) => { if (ymd >= a && ymd <= b) fest = t; });
+  HAYIT.forEach(([a, b, msg]) => { if (ymd >= a && ymd <= b) fest = t(msg); });
   if (!fest) {
-    const until = (mm, dd) => { const t = new Date(now.getFullYear(), mm - 1, dd); return Math.round((t - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5); };
-    if (inMD('12-01', '12-30')) fest = '🎄 Yangi yilga ' + until(12, 31) + ' kun qoldi!';
+    const until = (mm, dd) => { const tg0 = new Date(now.getFullYear(), mm - 1, dd); return Math.round((tg0 - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5); };
+    if (inMD('12-01', '12-30')) fest = t('🎄 Yangi yilga {n} kun qoldi!', { n: until(12, 31) });
     else if (md === '12-31') fest = '🎄 Bugun Yangi yil kechasi!';
     else if (inMD('01-01', '01-10')) fest = '🎉 Yangi yilingiz muborak!';
-    else if (inMD('03-01', '03-18')) fest = '🌷 Navroʻzga ' + until(3, 21) + ' kun qoldi!';
+    else if (inMD('03-01', '03-18')) fest = t('🌷 Navroʻzga {n} kun qoldi!', { n: until(3, 21) });
     else if (md === '01-14') fest = '🇺🇿 Vatan himoyachilari kuni muborak!';
     else if (md === '03-08') fest = '💐 8-Mart bayrami muborak!';
     else if (inMD('03-19', '03-23')) fest = '🌷 Navroʻz muborak!';
@@ -230,7 +233,7 @@
     else if (md === '10-01') fest = '💐 Ustozlar va murabbiylar kuni muborak!';
     else if (md === '12-08') fest = '📜 Konstitutsiya kuni muborak!';
   }
-  if (fest) { $('#fest').textContent = fest; $('#fest').hidden = false; }
+  if (fest) { $('#fest').textContent = t(fest); $('#fest').hidden = false; }
 
   const m = now.getMonth() + 1;
   const isHayit = HAYIT.some(([a, b]) => ymd >= a && ymd <= b);
@@ -308,17 +311,39 @@
   }
   document.querySelectorAll('.view > .hd').forEach((hd) => decorate(hd, hd.id !== 'homeHd'));
 
+  // ---------- Sozlamalar ----------
+  const user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+  const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ');
+  $('#sName').textContent = fullName ? (L.lang === 'uz' || L.lang === 'en' ? latin(fullName) : fullName) : 'Barakat';
+  if (user.id) $('#sId').textContent = String(user.id);
+  const ava = $('#sAva');
+  if (user.photo_url && /^https:\/\//.test(user.photo_url)) ava.style.backgroundImage = 'url("' + user.photo_url.replace(/["\\]/g, '') + '")';
+  else ava.textContent = (name || 'B').charAt(0).toUpperCase();
+  const langBox = $('#sLangs');
+  Object.entries(L.LANGS).forEach(([code, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.lang = { uz: 'uz-Latn', cyr: 'uz-Cyrl', ru: 'ru', en: 'en' }[code];
+    b.setAttribute('aria-pressed', String(code === L.lang));
+    b.addEventListener('click', () => { if (code !== L.lang) L.setLang(code); });
+    langBox.appendChild(b);
+  });
+  $('#sBotNote').hidden = L.lang === 'uz' || L.lang === 'cyr';
+  $('#rmInfo').innerHTML = t("🤖 Bot har kuni soat <b>09:00</b> da Telegram'ga xabar yuboradi: to'lovdan <b>1 kun oldin</b> va <b>o'sha kuni</b>. Qarzlarni qaytarish muddatini ham eslatadi.");
+
   // 👁 button
   const eye = $('#eye');
   function setEye() {
     eye.setAttribute('aria-pressed', String(hideNum));
-    eye.setAttribute('aria-label', hideNum ? 'Raqamlarni koʻrsatish' : 'Raqamlarni yashirish');
+    eye.setAttribute('aria-label', hideNum ? t('Raqamlarni koʻrsatish') : t('Raqamlarni yashirish'));
   }
   setEye();
+  $('#sHide').checked = hideNum;
+  $('#sHide').addEventListener('change', () => { if ($('#sHide').checked !== hideNum) eye.click(); });
   eye.addEventListener('click', () => {
     hideNum = !hideNum;
     try { localStorage.setItem('barakat-hide', hideNum ? '1' : '0'); } catch (e) {}
     setEye();
+    $('#sHide').checked = hideNum;
     render(); renderDebts(); renderRem();
     if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
   });
@@ -384,10 +409,10 @@
       const row = document.createElement('div');
       row.className = 'tx';
       const left = document.createElement('span');
-      left.textContent = e.note || e.cat;
+      left.textContent = e.note || t(e.cat);
       const meta = document.createElement('em');
       const d = new Date(e.t);
-      meta.textContent = e.cat + ' · ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3);
+      meta.textContent = t(e.cat) + ' · ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3);
       left.appendChild(meta);
       const amt = document.createElement('b');
       const sign = e.kind === 'income' ? '+' : e.kind === 'savings' ? '→ ' : '−';
@@ -423,7 +448,7 @@
   // banners at the top of Hisobot about debts
   function renderAlerts(openD, owedToMe, iOwe) {
     const box = $('#rAlerts'); box.textContent = '';
-    const t = today(), soon = ds(new Date(Date.now() + 3 * 864e5));
+    const td = today(), soon = ds(new Date(Date.now() + 3 * 864e5));
     const add = (color, title, sub, amt) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'alert'; b.style.setProperty('--c', color);
@@ -434,12 +459,12 @@
       b.addEventListener('click', () => { const tb = document.querySelector('.tabs [data-tab=debts]'); if (tb) tb.click(); });
       box.appendChild(b);
     };
-    const who = (d) => d.dir === 'lent' ? d.person + ' sizga qaytarishi kerak' : d.person + 'ga qaytarishingiz kerak';
-    openD.filter((d) => d.due && d.due < t).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3)
-      .forEach((d) => add('var(--expense)', '⚠️ ' + who(d), 'Muddati oʻtdi: ' + dayMon(d.due), d.amt));
-    openD.filter((d) => d.due && d.due >= t && d.due <= soon).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3)
-      .forEach((d) => add('var(--balance)', '⏰ ' + who(d), d.due === t ? 'Bugun' : 'Muddat: ' + dayMon(d.due), d.amt));
-    if (openD.length) add('var(--debt)', '🤝 Qarzlar', 'Sizga qarzdorlar: ' + money(owedToMe) + " · Sizning qarzingiz: " + money(iOwe));
+    const who = (d) => t(d.dir === 'lent' ? '{name} sizga qaytarishi kerak' : '{name}ga qaytarishingiz kerak', { name: d.person });
+    openD.filter((d) => d.due && d.due < td).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3)
+      .forEach((d) => add('var(--expense)', '⚠️ ' + who(d), t('Muddati oʻtdi: {d}', { d: dayMon(d.due) }), d.amt));
+    openD.filter((d) => d.due && d.due >= td && d.due <= soon).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3)
+      .forEach((d) => add('var(--balance)', '⏰ ' + who(d), d.due === td ? t('Bugun') : t('Muddat: {d}', { d: dayMon(d.due) }), d.amt));
+    if (openD.length) add('var(--debt)', t('🤝 Qarzlar'), t('Sizga qarzdorlar: {a} · Sizning qarzingiz: {b}', { a: money(owedToMe), b: money(iOwe) }));
   }
 
   function renderReport() {
@@ -448,7 +473,7 @@
     const F = debtFlows(ds(s), ds(e));
     const bal = R.inc + F.in - R.out - R.sav - F.out;
     $('#rPeriod').textContent = periodLabel(s, e);
-    $('#rLabel').textContent = { week: 'Hafta', month: 'Oy', year: 'Yil' }[period];
+    $('#rLabel').textContent = t({ week: 'Hafta', month: 'Oy', year: 'Yil' }[period]);
     $('#rIn').textContent = money(R.inc);
     $('#rOut').textContent = money(R.out);
     $('#rSav').textContent = money(R.sav);
@@ -461,11 +486,11 @@
     const prev = sums(ps, s).out;
     const word = { week: 'haftaga', month: 'oyga', year: 'yilga' }[period];
     let cmp;
-    if (!prev) cmp = "O'tgan davrda xarajat yozilmagan";
+    if (!prev) cmp = t("O'tgan davrda xarajat yozilmagan");
     else {
       const pct = Math.round((R.out - prev) / prev * 100);
-      cmp = pct === 0 ? "O'tgan " + word + ' nisbatan bir xil sarflandi'
-        : "O'tgan " + word + ' nisbatan ' + Math.abs(pct) + '% ' + (pct > 0 ? "ko'p" : 'kam') + ' sarflandi';
+      cmp = pct === 0 ? t('Oʻtgan ' + word + ' nisbatan bir xil sarflandi')
+        : t('Oʻtgan ' + word + ' nisbatan {p}% ' + (pct > 0 ? 'koʻp' : 'kam') + ' sarflandi', { p: Math.abs(pct) });
     }
     $('#rCmp').textContent = cmp;
 
@@ -488,7 +513,7 @@
     $('#rdBorrowed').textContent = money(F.borrowedIn);
     $('#rdBack').textContent = money(F.backToMe);
     $('#rdRepaid').textContent = money(F.repaidByMe);
-    $('#rdNet').textContent = money(bal + owedToMe - iOwe) + " so'm";
+    $('#rdNet').textContent = money(bal + owedToMe - iOwe) + ' ' + SOM;
     renderAlerts(openD, owedToMe, iOwe);
 
     // where the money went, by category
@@ -497,22 +522,22 @@
     const cats = Object.entries(by).sort((a, b) => b[1] - a[1]);
     const box = $('#rCats');
     box.textContent = '';
-    if (!cats.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = "Bu davrda xarajat yo'q."; box.appendChild(p); }
+    if (!cats.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = t("Bu davrda xarajat yo'q."); box.appendChild(p); }
     cats.forEach(([name, v]) => {
       const row = document.createElement('div'); row.className = 'cat';
       const dot = document.createElement('i'); dot.style.background = CAT_COLORS[name] || '#7a869e';
-      const n = document.createElement('span'); n.textContent = name;
+      const n = document.createElement('span'); n.textContent = t(name);
       const amt = document.createElement('b'); amt.textContent = money(v);
-      const sh = document.createElement('small'); sh.textContent = Math.round(v / R.out * 100) + '% xarajatlardan';
+      const sh = document.createElement('small'); sh.textContent = t('{p}% xarajatlardan', { p: Math.round(v / R.out * 100) });
       row.append(dot, n, amt, sh); box.appendChild(row);
     });
 
     // facts
     const now = new Date(), end = now < e ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : e;
     const days = Math.max(1, Math.round((Math.max(+s, Math.min(+end, +e)) - s) / 864e5));
-    $('#rAvg').textContent = money(R.out / days) + " so'm";
+    $('#rAvg').textContent = money(R.out / days) + ' ' + SOM;
     const big = R.list.filter((x) => x.kind === 'expense').sort((a, b) => b.amt - a.amt)[0];
-    $('#rBig').textContent = big ? (big.note || big.cat) + ' · ' + money(big.amt) + " so'm" : '—';
+    $('#rBig').textContent = big ? (big.note || t(big.cat)) + ' · ' + money(big.amt) + ' ' + SOM : '—';
   }
   document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
     period = b.dataset.p; anchor = new Date();
@@ -537,6 +562,7 @@
     $('#v-report').hidden = tab !== 'report';
     $('#v-debts').hidden = tab !== 'debts';
     $('#v-remind').hidden = tab !== 'remind';
+    $('#v-settings').hidden = tab !== 'settings';
     $('#v-soon').hidden = !SOON[tab];
     if (SOON[tab]) $('#soonTitle').textContent = SOON[tab];
     if (tab === 'report') renderReport();
@@ -553,14 +579,14 @@
     const C = CATS[k];
     cat = C.list[0];
     document.documentElement.style.setProperty('--accent', C.color);
-    $('#shTitle').textContent = C.title;
+    $('#shTitle').textContent = t(C.title);
     $('#shTitle').style.color = C.color;
     const chips = $('#chips');
     chips.textContent = '';
     if (C.list.length > 1) {
       C.list.forEach((c) => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'chip'; b.textContent = c;
+        b.type = 'button'; b.className = 'chip'; b.textContent = t(c);
         b.setAttribute('aria-pressed', String(c === cat));
         b.onclick = () => { cat = c; chips.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); };
         chips.appendChild(b);
@@ -594,16 +620,16 @@
     }
     // show it at once, then confirm with the cloud
     const temp = Object.assign({ pending: true }, entry);
-    entries.push(temp); render(); status('Saqlanmoqda…');
+    entries.push(temp); render(); status(t('Saqlanmoqda…'));
     try {
       const data = await call('add', { entry });
       entries[entries.indexOf(temp)] = fromRow(data.entries[0]);
       writeLS(CACHE_KEY, entries); render();
-      status('Bulutda saqlangan ☁️');
+      status(t('Bulutda saqlangan ☁️'));
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     } catch (err) {
       entries.splice(entries.indexOf(temp), 1); render();
-      status('Saqlanmadi. ' + await explain(err), true);
+      status(t('Saqlanmadi. {e}', { e: await explain(err) }), true);
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
     }
   });
@@ -622,11 +648,11 @@
     const left = document.createElement('span');
     left.textContent = d.person;
     const meta = document.createElement('em');
-    let m = (d.dir === 'lent' ? 'Qarz berdim' : 'Qarz oldim') + ' · ' + dayMon(d.created_at);
-    if (d.paid && d.paid_at) m = 'Qaytarildi · ' + dayMon(d.paid_at);
+    let m = t(d.dir === 'lent' ? 'Qarz berdim' : 'Qarz oldim') + ' · ' + dayMon(d.created_at);
+    if (d.paid && d.paid_at) m = t('Qaytarildi · {d}', { d: dayMon(d.paid_at) });
     else if (d.due) {
       const late = d.due < today();
-      m += late ? ' · Muddati o‘tdi: ' + dayMon(d.due) : ' · Muddat: ' + dayMon(d.due);
+      m += ' · ' + t(late ? 'Muddati oʻtdi: {d}' : 'Muddat: {d}', { d: dayMon(d.due) });
       if (late) meta.className = 'late';
     }
     if (d.note) m += ' · ' + d.note;
@@ -646,7 +672,7 @@
     const sum = (dir) => open.filter((d) => d.dir === dir).reduce((a, d) => a + d.amt, 0);
     $('#dLent').textContent = money(sum('lent'));
     $('#dBorrowed').textContent = money(sum('borrowed'));
-    $('#dCount').textContent = open.length + ' ta ochiq';
+    $('#dCount').textContent = t('{n} ta ochiq', { n: open.length });
 
     // soonest due date first; debts without a date after them, newest first
     open.sort((a, b) => (a.due || '9999') .localeCompare(b.due || '9999') || b.created_at.localeCompare(a.created_at));
@@ -667,12 +693,12 @@
 
   async function syncDebts() {
     if (!cloud) return;
-    dStatus('Yuklanmoqda…');
+    dStatus(t('Yuklanmoqda…'));
     try {
       const data = await call('debts_list');
       debts = data.debts.map((d) => Object.assign(d, { amt: Number(d.amt) }));
       saveDebts(); renderDebts();
-      dStatus('Bulutda saqlangan ☁️');
+      dStatus(t('Bulutda saqlangan ☁️'));
     } catch (e) { dStatus(await explain(e), true); }
   }
 
@@ -682,9 +708,9 @@
     dDir = dir;
     const c = dir === 'lent' ? 'var(--income)' : 'var(--expense)';
     document.documentElement.style.setProperty('--accent', c);
-    $('#dTitle').textContent = dir === 'lent' ? 'Qarz berdim' : 'Qarz oldim';
+    $('#dTitle').textContent = t(dir === 'lent' ? 'Qarz berdim' : 'Qarz oldim');
     $('#dTitle').style.color = c;
-    $('#dPerson').placeholder = dir === 'lent' ? 'Kimga berdingiz? (ism)' : 'Kimdan oldingiz? (ism)';
+    $('#dPerson').placeholder = t(dir === 'lent' ? 'Kimga berdingiz? (ism)' : 'Kimdan oldingiz? (ism)');
     $('#dAmt').value = ''; $('#dPerson').value = ''; $('#dNote').value = ''; $('#dDue').value = ''; $('#dOld').checked = false;
     $('#dim').hidden = false; $('#dSheet').hidden = false;
     setTimeout(() => $('#dAmt').focus(), 50);
@@ -704,16 +730,16 @@
     const temp = Object.assign({ id: 'tmp' + Date.now(), paid: false, paid_at: null, created_at: new Date().toISOString() }, debt);
     debts.push(temp); renderDebts();
     if (!cloud) { saveDebts(); return; }
-    dStatus('Saqlanmoqda…');
+    dStatus(t('Saqlanmoqda…'));
     try {
       const data = await call('debts_add', { debt });
       debts[debts.indexOf(temp)] = Object.assign(data.debts[0], { amt: Number(data.debts[0].amt) });
       saveDebts(); renderDebts();
-      dStatus('Bulutda saqlangan ☁️');
+      dStatus(t('Bulutda saqlangan ☁️'));
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     } catch (err) {
       debts.splice(debts.indexOf(temp), 1); renderDebts();
-      dStatus('Saqlanmadi. ' + await explain(err), true);
+      dStatus(t('Saqlanmadi. {e}', { e: await explain(err) }), true);
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
     }
   });
@@ -723,8 +749,8 @@
   function openAct(d) {
     cur = d;
     $('#aTitle').textContent = d.person;
-    $('#aSub').textContent = (d.dir === 'lent' ? 'Qarz berdim' : 'Qarz oldim') + ' · ' + money(d.amt) + " so'm" + (d.note ? ' · ' + d.note : '');
-    $('#aPaid').textContent = d.paid ? 'Qaytarilmagan deb belgilash' : (d.dir === 'lent' ? 'Qaytarib berdi ✓' : 'Qaytarib berdim ✓');
+    $('#aSub').textContent = t(d.dir === 'lent' ? 'Qarz berdim' : 'Qarz oldim') + ' · ' + money(d.amt) + ' ' + SOM + (d.note ? ' · ' + d.note : '');
+    $('#aPaid').textContent = t(d.paid ? 'Qaytarilmagan deb belgilash' : (d.dir === 'lent' ? 'Qaytarib berdi ✓' : 'Qaytarib berdim ✓'));
     document.documentElement.style.setProperty('--accent', d.paid ? 'var(--mute)' : 'var(--income)');
     $('#dim').hidden = false; $('#dAct').hidden = false;
     if (tg && tg.BackButton) tg.BackButton.show();
@@ -740,11 +766,11 @@
     try {
       const data = await call('debts_paid', { id: d.id, paid: d.paid });
       if (data.debts && data.debts[0]) d.paid_at = data.debts[0].paid_at;
-      saveDebts(); renderDebts(); dStatus('Bulutda saqlangan ☁️');
+      saveDebts(); renderDebts(); dStatus(t('Bulutda saqlangan ☁️'));
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     } catch (err) {
       Object.assign(d, before); renderDebts();
-      dStatus("O'zgarmadi. " + await explain(err), true);
+      dStatus(t("O'zgarmadi. {e}", { e: await explain(err) }), true);
     }
   });
 
@@ -756,16 +782,16 @@
   $('#aDel').addEventListener('click', () => {
     const d = cur; if (!d) return;
     closeSheet();
-    ask(d.person + ' — ' + money(d.amt) + " so'm.\nBu qarzni o'chirasizmi? Uni qaytib tiklab bo'lmaydi.", async () => {
+    ask(d.person + ' — ' + money(d.amt) + ' ' + SOM + '.\n' + t('Bu qarzni oʻchirasizmi? Uni qaytib tiklab boʻlmaydi.'), async () => {
       const i = debts.indexOf(d);
       debts.splice(i, 1); renderDebts();
       if (!cloud) { saveDebts(); return; }
       try {
         await call('debts_delete', { id: d.id });
-        saveDebts(); dStatus("O'chirildi");
+        saveDebts(); dStatus(t("O'chirildi"));
       } catch (err) {
         debts.splice(i, 0, d); renderDebts();
-        dStatus("O'chirilmadi. " + await explain(err), true);
+        dStatus(t("O'chirilmadi. {e}", { e: await explain(err) }), true);
       }
     });
   });
@@ -790,14 +816,14 @@
     const left = document.createElement('span');
     left.textContent = r.title;
     const meta = document.createElement('em');
-    const t = today(), tm = plusDays(1);
+    const td = today(), tm = plusDays(1);
     let when = dayMon(r.due);
     if (!r.done) {
-      if (r.due < t) { when = "Muddati o‘tdi: " + when; meta.className = 'late'; }
-      else if (r.due === t) { when = 'Bugun'; meta.className = 'late'; }
-      else if (r.due === tm) { when = 'Ertaga'; meta.className = 'soon'; }
+      if (r.due < td) { when = t('Muddati oʻtdi: {d}', { d: when }); meta.className = 'late'; }
+      else if (r.due === td) { when = t('Bugun'); meta.className = 'late'; }
+      else if (r.due === tm) { when = t('Ertaga'); meta.className = 'soon'; }
     }
-    meta.textContent = when + ' · ' + (r.repeat === 'monthly' ? 'Har oy' : 'Bir marta');
+    meta.textContent = when + ' · ' + t(r.repeat === 'monthly' ? 'Har oy' : 'Bir marta');
     left.appendChild(meta);
     const amt = document.createElement('b');
     amt.textContent = r.amt ? money(r.amt) : '';
@@ -809,7 +835,7 @@
   function renderRem() {
     const open = rems.filter((r) => !r.done).sort((a, b) => a.due.localeCompare(b.due));
     const done = rems.filter((r) => r.done).sort((a, b) => b.due.localeCompare(a.due));
-    $('#rmCount').textContent = open.length + ' ta';
+    $('#rmCount').textContent = t('{n} ta', { n: open.length });
     const box = $('#rmList'); box.textContent = '';
     open.forEach((r) => box.appendChild(remRow(r)));
     $('#rmEmpty').hidden = open.length > 0;
@@ -821,12 +847,12 @@
 
   async function syncRem() {
     if (!cloud) return;
-    rmStatus('Yuklanmoqda…');
+    rmStatus(t('Yuklanmoqda…'));
     try {
       const data = await call('rem_list');
       rems = data.reminders.map((r) => Object.assign(r, { amt: r.amt ? Number(r.amt) : null }));
       saveRems(); renderRem();
-      rmStatus('Bulutda saqlangan ☁️');
+      rmStatus(t('Bulutda saqlangan ☁️'));
     } catch (e) { rmStatus(await explain(e), true); }
   }
 
@@ -835,8 +861,8 @@
   const chipBox = $('#rmChips');
   QUICK.forEach((q) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip'; b.textContent = q;
-    b.onclick = () => { $('#rmTitle').value = q; chipBox.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); };
+    b.type = 'button'; b.className = 'chip'; b.textContent = t(q);
+    b.onclick = () => { $('#rmTitle').value = t(q); chipBox.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); };
     chipBox.appendChild(b);
   });
   document.querySelectorAll('[data-rep]').forEach((b) => b.addEventListener('click', () => {
@@ -866,17 +892,17 @@
     const temp = Object.assign({ id: 'tmp' + Date.now(), done: false, created_at: new Date().toISOString() }, reminder);
     rems.push(temp); renderRem();
     if (!cloud) { saveRems(); return; }
-    rmStatus('Saqlanmoqda…');
+    rmStatus(t('Saqlanmoqda…'));
     try {
       const data = await call('rem_add', { reminder });
       const r = data.reminders[0];
       rems[rems.indexOf(temp)] = Object.assign(r, { amt: r.amt ? Number(r.amt) : null });
       saveRems(); renderRem();
-      rmStatus('Bulutda saqlangan ☁️');
+      rmStatus(t('Bulutda saqlangan ☁️'));
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     } catch (err) {
       rems.splice(rems.indexOf(temp), 1); renderRem();
-      rmStatus('Saqlanmadi. ' + await explain(err), true);
+      rmStatus(t('Saqlanmadi. {e}', { e: await explain(err) }), true);
     }
   });
 
@@ -885,9 +911,9 @@
   function openRemAct(r) {
     curR = r;
     $('#rmATitle').textContent = r.title;
-    $('#rmASub').textContent = dayMon(r.due) + ' · ' + (r.repeat === 'monthly' ? 'Har oy' : 'Bir marta') + (r.amt ? ' · ' + money(r.amt) + " so'm" : '');
+    $('#rmASub').textContent = dayMon(r.due) + ' · ' + t(r.repeat === 'monthly' ? 'Har oy' : 'Bir marta') + (r.amt ? ' · ' + money(r.amt) + ' ' + SOM : '');
     $('#rmADone').hidden = r.done;
-    $('#rmADone').textContent = r.repeat === 'monthly' ? "To'landi ✓ (keyingi oyga o'tadi)" : "To'landi ✓";
+    $('#rmADone').textContent = t(r.repeat === 'monthly' ? "To'landi ✓ (keyingi oyga o'tadi)" : "To'landi ✓");
     document.documentElement.style.setProperty('--accent', 'var(--income)');
     $('#dim').hidden = false; $('#rmAct').hidden = false;
     if (tg && tg.BackButton) tg.BackButton.show();
@@ -903,35 +929,35 @@
     try {
       const data = await call('rem_done', { id: r.id });
       if (data.reminders && data.reminders[0]) Object.assign(r, { due: data.reminders[0].due, done: data.reminders[0].done });
-      saveRems(); renderRem(); rmStatus('Bulutda saqlangan ☁️');
+      saveRems(); renderRem(); rmStatus(t('Bulutda saqlangan ☁️'));
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     } catch (err) {
       Object.assign(r, before); renderRem();
-      rmStatus("O'zgarmadi. " + await explain(err), true);
+      rmStatus(t("O'zgarmadi. {e}", { e: await explain(err) }), true);
     }
   });
 
   $('#rmADel').addEventListener('click', () => {
     const r = curR; if (!r) return;
     closeSheet();
-    ask(r.title + ".\nBu eslatmani o'chirasizmi? Uni qaytib tiklab bo'lmaydi.", async () => {
+    ask(r.title + '.\n' + t('Bu eslatmani oʻchirasizmi? Uni qaytib tiklab boʻlmaydi.'), async () => {
       const i = rems.indexOf(r);
       rems.splice(i, 1); renderRem();
       if (!cloud) { saveRems(); return; }
       try {
         await call('rem_delete', { id: r.id });
-        saveRems(); rmStatus("O'chirildi");
+        saveRems(); rmStatus(t("O'chirildi"));
       } catch (err) {
         rems.splice(i, 0, r); renderRem();
-        rmStatus("O'chirilmadi. " + await explain(err), true);
+        rmStatus(t("O'chirilmadi. {e}", { e: await explain(err) }), true);
       }
     });
   });
 
   $('#rmTest').addEventListener('click', async () => {
-    if (!cloud) { rmStatus("Telegram'dan oching", true); return; }
-    rmStatus('Yuborilmoqda…');
-    try { await call('rem_test'); rmStatus("Sinov xabari yuborildi — botni tekshiring 📩"); }
+    if (!cloud) { rmStatus(t("Telegram'dan oching"), true); return; }
+    rmStatus(t('Yuborilmoqda…'));
+    try { await call('rem_test'); rmStatus(t("Sinov xabari yuborildi — botni tekshiring 📩")); }
     catch (err) { rmStatus(await explain(err), true); }
   });
 
