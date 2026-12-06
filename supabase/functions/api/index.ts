@@ -74,6 +74,11 @@ Deno.serve(async (req) => {
   const uid = await telegramUser(String(body.initData || ""));
   if (!uid) return json({ error: "not_telegram" }, 401);
 
+  // Private mode: only Telegram IDs listed in the ALLOWED_USERS secret may use the app
+  // (comma-separated, e.g. "12345" or "12345,67890" for family). If the secret is empty, anyone may.
+  const allowed = (Deno.env.get("ALLOWED_USERS") || "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (allowed.length && !allowed.includes(String(uid))) return json({ error: "private", id: uid }, 403);
+
   const action = body.action;
 
   if (action === "list") {
