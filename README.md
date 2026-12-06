@@ -16,6 +16,7 @@ Bot: [@Barakali_oila_bot](https://t.me/Barakali_oila_bot)
 | `supabase/01_create_entries.sql` | Creates the locked `entries` table (run once in SQL Editor) |
 | `supabase/02_create_debts.sql` | Creates the locked `debts` table for Qarzlar (run once in SQL Editor) |
 | `supabase/05_debts_old.sql` | Adds the "old debt" mark to `debts` (run once) |
+| `supabase/06_family.sql` | Creates the locked `families` and `family_members` tables (run once) |
 | `supabase/03_create_reminders.sql` | Creates the locked `reminders` table for Eslatma (run once) |
 | `supabase/04_daily_schedule.sql` | Daily 09:00 job that makes the bot send reminders (put your CRON_SECRET in before running; never commit it) |
 | `supabase/functions/api/index.ts` | The "guard" (deployed in Supabase as `dynamic-endpoint`): checks Telegram, then reads/writes only that user's entries |

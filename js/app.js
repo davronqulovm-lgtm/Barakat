@@ -91,7 +91,22 @@
       '<h2>' + t('Bu ilova shaxsiy') + '</h2>' +
       '<p>' + t('Barakat hozircha faqat egasi uchun ishlaydi.') + '</p>' +
       (id ? '<p class="private-id">' + t('Sizning Telegram ID:') + ' <b>' + String(Number(id)) + '</b></p>' : '') +
+      '<form class="joinbox" id="joinForm"><p><b>' + t('Oilangiz bormi?') + '</b> ' + t('Oila boshligʻidan olingan kodni kiriting:') + '</p>' +
+      '<input id="joinCode" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7QM2PXA" aria-label="' + t('Oila kodi') + '">' +
+      '<p class="jerr" id="joinErr" role="alert"></p>' +
+      '<button class="btn" type="submit">' + t('Oilaga qoʻshilish') + '</button>' +
+      '<p>' + t('Qoʻshilsangiz, oila boshligʻi daromad va xarajatlaringizni koʻra oladi.') + '</p></form>' +
       '</div>';
+    const form = document.getElementById('joinForm');
+    if (form) form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('joinCode').value.trim().toUpperCase();
+      const err = document.getElementById('joinErr');
+      if (code.length < 6) { err.textContent = t('Kodni toʻliq kiriting'); return; }
+      err.textContent = t('Yuborilmoqda…');
+      try { await call('fam_join', { code }); location.reload(); }
+      catch (x) { err.textContent = x.message === 'fam_code' ? t('Bunday kod topilmadi') : await explain(x); }
+    });
   }
 
   // When something fails, find out exactly what, and say it plainly.
@@ -127,6 +142,15 @@
       return t('Sozlash xatosi: eslatmalar bazasi xatosi');
     }
     if (code === 'tg_send') return t("Bot xabar yubora olmadi (botda /start bosilganmi?)");
+    if (code === 'db_fam') {
+      try {
+        const h = await call('health');
+        if (h.family === false) return t("Sozlash xatosi: oila jadvallari yoʻq (06 SQL'ni ishga tushiring)");
+      } catch (e) {}
+      return t('Sozlash xatosi: oila bazasi xatosi');
+    }
+    if (code === 'fam_already') return t('Siz allaqachon oiladasiz');
+    if (code === 'fam_not_allowed' || code === 'fam_not_head') return t('Buni faqat oila boshligʻi qila oladi');
     if (code === 'unknown_action') return t("Sozlash xatosi: funksiya eski (yangi kodni Deploy qiling)");
     if (code === 'network' || code === 'http_404' || code === 'http_401') {
       return t("Sozlash xatosi: funksiyaga ulanib bo'lmadi ({c})", { c: code });
@@ -336,6 +360,173 @@
   });
   $('#sBotNote').hidden = L.lang === 'uz' || L.lang === 'cyr';
   $('#rmInfo').innerHTML = t("🤖 Bot har kuni soat <b>09:00</b> da Telegram'ga xabar yuboradi: to'lovdan <b>1 kun oldin</b> va <b>o'sha kuni</b>. Qarzlarni qaytarish muddatini ham eslatadi.");
+
+
+  // ---------- Oila (family budget) ----------
+  // Head: sees family totals and every member's income/spending. Member: sees only their own data.
+  let famAnchor = new Date(), famData = null, famPeople = [];
+  const famStatus = (text, bad) => { const el = $('#famSync'); el.textContent = text || ''; el.classList.toggle('bad', !!bad); };
+  const famRange = () => [new Date(famAnchor.getFullYear(), famAnchor.getMonth(), 1), new Date(famAnchor.getFullYear(), famAnchor.getMonth() + 1, 1)];
+  const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
+  const btn = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+  const personName = (p) => (p.name ? (L.lang === 'uz' || L.lang === 'en' ? latin(p.name) : p.name) : t('Aʼzo'));
+
+  async function famLoad() {
+    if (!cloud) { famStatus(t("Telegram'dan oching")); return; }
+    famStatus(t('Yuklanmoqda…'));
+    try {
+      famData = await call('fam_get');
+      famStatus('');
+      if (famData.role === 'head') await famSummary(); else famRender();
+    } catch (e) { famStatus(await explain(e), true); }
+  }
+
+  async function famSummary() {
+    const [a, b] = famRange();
+    try {
+      const d = await call('fam_summary', { from: ds(a), to: ds(b) });
+      famPeople = d.people; famData.cats = d.cats;
+      famRender();
+    } catch (e) { famStatus(await explain(e), true); }
+  }
+
+  function famRender() {
+    const box = $('#famBox'); box.textContent = '';
+    const d = famData; if (!d) return;
+
+    if (!d.role) {
+      box.appendChild(el('p', 'empty', t('Oila yarating va aʼzolarni taklif kodi bilan qoʻshing. Siz har bir aʼzoning daromad va xarajatlarini koʻrasiz, ular esa faqat oʻzinikini.')));
+      if (d.canCreate) box.appendChild(btn('sbtn pri', t('Oila yaratish'), async () => {
+        famStatus(t('Saqlanmoqda…'));
+        try { await call('fam_create', { name: t('{name} oilasi', { name: name || 'Barakat' }) }); await famLoad(); } catch (e) { famStatus(await explain(e), true); }
+      }));
+      return;
+    }
+
+    if (d.role === 'member') {
+      const h = el('div', 'fhead'); h.append(el('b', '', d.family.name), el('span', 'tag', t('Aʼzo'))); box.appendChild(h);
+      box.appendChild(el('p', 'empty', t('Siz shu oilaning aʼzosisiz. Oila boshligʻi daromad va xarajatlaringizni koʻradi; siz faqat oʻzingiznikini koʻrasiz.')));
+      box.appendChild(btn('danger', t('Oiladan chiqish'), () => ask(t('Oiladan chiqasizmi?'), async () => {
+        try { await call('fam_leave'); location.reload(); } catch (e) { famStatus(await explain(e), true); }
+      })));
+      return;
+    }
+
+    // ----- head -----
+    const h = el('div', 'fhead'); h.append(el('b', '', d.family.name), el('span', 'tag', t('Oila boshligʻi'))); box.appendChild(h);
+
+    const code = el('div', 'fcode');
+    code.append(el('span', '', t('Taklif kodi')), el('span', 'cv', d.family.code));
+    const row = el('div', 'brow');
+    row.append(
+      btn('sbtn', t('Nusxa olish'), async () => {
+        try { await navigator.clipboard.writeText(d.family.code); famStatus(t('Kod nusxalandi ✓')); } catch (e) { famStatus(d.family.code); }
+      }),
+      btn('sbtn pri', t('Ulashish'), () => {
+        const text = t('Barakat oilamizga qoʻshiling! Botni oching va shu kodni kiriting: {c}', { c: d.family.code });
+        const url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/Barakali_oila_bot') + '&text=' + encodeURIComponent(text);
+        if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
+      }));
+    code.appendChild(row);
+    code.appendChild(el('small', '', t('Oila aʼzosi @Barakali_oila_bot ni ochadi va shu kodni kiritadi.')));
+    box.appendChild(code);
+
+    // month switcher
+    const [a] = famRange();
+    const nav = el('div', 'pnav');
+    nav.append(
+      btn('', '‹', () => { famAnchor = new Date(famAnchor.getFullYear(), famAnchor.getMonth() - 1, 1); famSummary(); }),
+      el('b', '', MONTHS[a.getMonth()] + ' ' + a.getFullYear()),
+      btn('', '›', () => { famAnchor = new Date(famAnchor.getFullYear(), famAnchor.getMonth() + 1, 1); famSummary(); }));
+    nav.firstChild.setAttribute('aria-label', t('Oldingi')); nav.lastChild.setAttribute('aria-label', t('Keyingi'));
+    box.appendChild(nav);
+
+    // family totals
+    const tot = famPeople.reduce((x, p) => ({ inc: x.inc + p.inc, out: x.out + p.out, sav: x.sav + p.sav }), { inc: 0, out: 0, sav: 0 });
+    box.appendChild(el('div', 'ct', t('Oila jami')));
+    box.appendChild(kpis(tot));
+
+    // members
+    box.appendChild(el('div', 'ct', t('Oila aʼzolari')));
+    const list = el('div');
+    famPeople.slice().sort((x, y) => (y.me - x.me) || (y.out - x.out)).forEach((p) => {
+      const b = el('button', 'fm'); b.type = 'button';
+      const nm = personName(p);
+      b.append(el('span', 'av', nm.charAt(0).toUpperCase()), el('span', '', nm + (p.me ? ' (' + t('siz') + ')' : '')));
+      const amt = el('b', '', '−' + money(p.out)); amt.style.color = 'var(--expense)';
+      b.appendChild(amt);
+      b.appendChild(el('small', '', t('Kirim') + ': ' + money(p.inc) + ' · ' + t("Jamg'arildi") + ': ' + money(p.sav)));
+      b.addEventListener('click', () => famOpen(p));
+      list.appendChild(b);
+    });
+    if (famPeople.length < 2) list.appendChild(el('p', 'empty', t('Hozircha faqat siz. Kodni oila aʼzolaringizga yuboring.')));
+    box.appendChild(list);
+
+    // spending by category across the family
+    const cats = Object.entries(d.cats || {}).sort((x, y) => y[1] - x[1]);
+    if (cats.length) {
+      box.appendChild(el('div', 'ct', t('Oila puli qayerga ketdi')));
+      cats.slice(0, 8).forEach(([name, v]) => {
+        const rw = el('div', 'cat');
+        const dot = el('i'); dot.style.background = CAT_COLORS[name] || '#7a869e';
+        rw.append(dot, el('span', '', t(name)), el('b', '', money(v)), el('small', '', t('{p}% xarajatlardan', { p: Math.round(v / tot.out * 100) })));
+        box.appendChild(rw);
+      });
+    }
+
+    const foot = el('div', 'brow');
+    foot.append(
+      btn('danger', t('Yangi kod olish'), () => ask(t('Eski kod ishlamay qoladi. Yangi kod olasizmi?'), async () => {
+        try { const r = await call('fam_newcode'); d.family.code = r.code; famRender(); } catch (e) { famStatus(await explain(e), true); }
+      })),
+      btn('danger', t('Oilani oʻchirish'), () => ask(t('Oila oʻchiriladi va aʼzolar chiqariladi. Ularning yozuvlari oʻzlarida qoladi. Davom etasizmi?'), async () => {
+        try { await call('fam_leave'); famData = null; await famLoad(); } catch (e) { famStatus(await explain(e), true); }
+      })));
+    box.appendChild(foot);
+  }
+
+  function kpis(x) {
+    const k = el('div', 'k4 fk');
+    const bal = x.inc - x.out - x.sav;
+    [[t('Kirim'), x.inc, 'var(--income)'], [t('Sarflandi'), x.out, 'var(--expense)'], [t("Jamg'arildi"), x.sav, 'var(--savings)'], [t('Qoldiq'), bal, bal < 0 ? 'var(--expense)' : 'var(--ink)']]
+      .forEach(([label, v, c]) => { const d = el('div', 'k'); const b = el('b', '', money(v)); b.style.color = c; d.append(el('em', '', label), b); k.appendChild(d); });
+    return k;
+  }
+
+  // one member's month: totals and entries
+  let famCur = null;
+  async function famOpen(p) {
+    famCur = p;
+    const [a, b] = famRange();
+    $('#fmName').textContent = personName(p);
+    $('#fmPeriod').textContent = MONTHS[a.getMonth()] + ' ' + a.getFullYear();
+    const tbox = $('#fmTotals'); tbox.replaceWith(Object.assign(kpis(p), { id: 'fmTotals' }));
+    $('#fmRemove').hidden = !!p.me;
+    const list = $('#fmList'); list.textContent = ''; list.appendChild(el('p', 'empty', t('Yuklanmoqda…')));
+    $('#dim').hidden = false; $('#famSheet').hidden = false;
+    if (tg && tg.BackButton) tg.BackButton.show();
+    try {
+      const d = await call('fam_entries', { member: p.id, from: ds(a), to: ds(b) });
+      list.textContent = '';
+      if (!d.entries.length) list.appendChild(el('p', 'empty', t("Bu oyda yozuv yo'q.")));
+      d.entries.forEach((e) => {
+        const row = el('div', 'tx');
+        const left = el('span', '', e.note || t(e.cat));
+        const dd = new Date(e.date + 'T00:00:00');
+        left.appendChild(el('em', '', t(e.cat) + ' · ' + dd.getDate() + ' ' + MONTHS[dd.getMonth()].slice(0, 3)));
+        const amt = el('b', '', (e.kind === 'income' ? '+' : e.kind === 'savings' ? '→ ' : '−') + money(Number(e.amt)));
+        amt.style.color = CATS[e.kind] ? CATS[e.kind].color : 'var(--ink)';
+        row.append(left, amt); list.appendChild(row);
+      });
+    } catch (e) { list.textContent = ''; list.appendChild(el('p', 'empty', await explain(e))); }
+  }
+  $('#fmRemove').addEventListener('click', () => {
+    const p = famCur; if (!p) return;
+    closeSheet();
+    ask(t('{name} oiladan chiqarilsinmi?', { name: personName(p) }), async () => {
+      try { await call('fam_remove', { member: p.id }); await famSummary(); } catch (e) { famStatus(await explain(e), true); }
+    });
+  });
 
   // 👁 button
   const eye = $('#eye');
@@ -575,6 +766,7 @@
     if (tab === 'report') renderReport();
     if (tab === 'debts') renderDebts();
     if (tab === 'remind') renderRem();
+    if (tab === 'settings') famLoad();
     window.scrollTo(0, 0);
     if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
   }));

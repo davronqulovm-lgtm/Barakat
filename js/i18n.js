@@ -40,8 +40,8 @@ window.I18N = (function () {
   }
   // converts text, leaving HTML tags and {placeholders} untouched
   function cyr(s) {
-    return String(s).split(/(<[^>]*>|\{[a-z]+\})/).map((part) =>
-      /^(<|\{)/.test(part) ? part : part.replace(/[A-Za-zʻ'‘’ʼ`]+/g, (w) => cyrWord(w))).join('');
+    return String(s).split(/(<[^>]*>|\{[a-z]+\}|@\w+)/).map((part) =>
+      /^(<|\{|@)/.test(part) ? part : part.replace(/[A-Za-zʻ'‘’ʼ`]+/g, (w) => cyrWord(w))).join('');
   }
 
   // ---------- dictionary: Uzbek → [Русский, English] ----------
@@ -264,6 +264,46 @@ window.I18N = (function () {
     'Pulingizga barakat.': ['Пусть ваши деньги приносят благодать.', 'May your money be blessed.'],
     'Versiya': ['Версия', 'Version'],
     'Bot xabarlari hozircha oʻzbek tilida keladi.': ['Сообщения бота пока приходят на узбекском.', 'Bot messages come in Uzbek for now.'],
+
+    // family
+    'Oilangiz bormi?': ['Есть семейный код?', 'Have a family code?'],
+    'Oila boshligʻidan olingan kodni kiriting:': ['Введите код, полученный от главы семьи:', 'Enter the code from the head of your family:'],
+    'Oila kodi': ['Код семьи', 'Family code'],
+    'Oilaga qoʻshilish': ['Присоединиться к семье', 'Join the family'],
+    'Qoʻshilsangiz, oila boshligʻi daromad va xarajatlaringizni koʻra oladi.': ['После присоединения глава семьи сможет видеть ваши доходы и расходы.', 'If you join, the head of the family will be able to see your income and spending.'],
+    'Kodni toʻliq kiriting': ['Введите код полностью', 'Enter the full code'],
+    'Bunday kod topilmadi': ['Такой код не найден', 'Code not found'],
+    "Sozlash xatosi: oila jadvallari yoʻq (06 SQL'ni ishga tushiring)": ['Ошибка настройки: нет таблиц семьи (запустите SQL 06)', 'Setup error: the family tables are missing (run SQL 06)'],
+    'Sozlash xatosi: oila bazasi xatosi': ['Ошибка настройки: ошибка таблиц семьи', 'Setup error: family tables error'],
+    'Siz allaqachon oiladasiz': ['Вы уже состоите в семье', 'You are already in a family'],
+    'Buni faqat oila boshligʻi qila oladi': ['Это может сделать только глава семьи', 'Only the head of the family can do this'],
+    'Aʼzo': ['Участник', 'Member'],
+    'Oila yarating va aʼzolarni taklif kodi bilan qoʻshing. Siz har bir aʼzoning daromad va xarajatlarini koʻrasiz, ular esa faqat oʻzinikini.': ['Создайте семью и добавьте участников по коду приглашения. Вы будете видеть доходы и расходы каждого, а они — только свои.', "Create a family and add members with an invite code. You'll see everyone's income and spending; they'll see only their own."],
+    'Oila yaratish': ['Создать семью', 'Create a family'],
+    'Siz shu oilaning aʼzosisiz. Oila boshligʻi daromad va xarajatlaringizni koʻradi; siz faqat oʻzingiznikini koʻrasiz.': ['Вы участник этой семьи. Глава семьи видит ваши доходы и расходы; вы видите только свои.', 'You are a member of this family. The head of the family sees your income and spending; you see only your own.'],
+    'Oiladan chiqish': ['Выйти из семьи', 'Leave the family'],
+    'Oiladan chiqasizmi?': ['Выйти из семьи?', 'Leave the family?'],
+    'Oila boshligʻi': ['Глава семьи', 'Head of family'],
+    'Taklif kodi': ['Код приглашения', 'Invite code'],
+    'Nusxa olish': ['Копировать', 'Copy'],
+    'Kod nusxalandi ✓': ['Код скопирован ✓', 'Code copied ✓'],
+    'Ulashish': ['Поделиться', 'Share'],
+    'Barakat oilamizga qoʻshiling! Botni oching va shu kodni kiriting: {c}': ['Присоединяйтесь к нашей семье в Barakat! Откройте бота и введите код: {c}', 'Join our family in Barakat! Open the bot and enter this code: {c}'],
+    'Oila aʼzosi @Barakali_oila_bot ni ochadi va shu kodni kiritadi.': ['Член семьи открывает @Barakali_oila_bot и вводит этот код.', 'A family member opens @Barakali_oila_bot and enters this code.'],
+    'Oila jami': ['Итого по семье', 'Family total'],
+    'Oila aʼzolari': ['Члены семьи', 'Family members'],
+    'siz': ['вы', 'you'],
+    'Hozircha faqat siz. Kodni oila aʼzolaringizga yuboring.': ['Пока только вы. Отправьте код членам семьи.', 'Just you for now. Send the code to your family.'],
+    'Oila puli qayerga ketdi': ['Куда ушли деньги семьи', "Where the family's money went"],
+    'Yangi kod olish': ['Получить новый код', 'Get a new code'],
+    'Eski kod ishlamay qoladi. Yangi kod olasizmi?': ['Старый код перестанет работать. Получить новый?', 'The old code will stop working. Get a new one?'],
+    'Oilani oʻchirish': ['Удалить семью', 'Delete the family'],
+    'Oila oʻchiriladi va aʼzolar chiqariladi. Ularning yozuvlari oʻzlarida qoladi. Davom etasizmi?': ['Семья будет удалена, участники исключены. Их записи останутся у них. Продолжить?', 'The family will be deleted and members removed. Their entries stay with them. Continue?'],
+    "Bu oyda yozuv yo'q.": ['В этом месяце записей нет.', 'No entries this month.'],
+    '{name} oiladan chiqarilsinmi?': ['Исключить {name} из семьи?', 'Remove {name} from the family?'],
+    'Yozuvlar': ['Записи', 'Entries'],
+    'Oiladan chiqarish': ['Исключить из семьи', 'Remove from family'],
+    '{name} oilasi': ['Семья {name}', "{name}'s family"],
   };
 
   const MONTHS = {

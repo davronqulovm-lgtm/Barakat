@@ -296,3 +296,34 @@ details[open].cd summary { margin-bottom: 6px; }
   #v-settings .pad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
   .tabs button { font-size: 15px; }
 }
+
+/* ===== Oila (family) ===== */
+#famCard .fsync { color: var(--mute); opacity: 1; margin: -2px 0 6px; }
+#famCard .fsync.bad { color: var(--expense); }
+.fhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.fhead b { font-size: 17px; }
+.tag { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--mute); }
+.fcode { background: var(--bg); border: 1px dashed var(--header); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+.fcode .cv { display: block; font-size: 26px; font-weight: 800; letter-spacing: 4px; color: var(--header); margin: 2px 0 8px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.fcode small { display: block; color: var(--mute); font-size: 12.5px; margin-top: 8px; }
+.brow { display: flex; gap: 8px; flex-wrap: wrap; }
+.sbtn { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.sbtn.pri { background: var(--header); border-color: var(--header); color: #fff; }
+.k4.fk { margin: 10px 0; }
+.fm { display: grid; grid-template-columns: 40px 1fr auto; gap: 2px 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 0; cursor: pointer; font-size: 15px; }
+.fm:first-child { border-top: 0; }
+.fm .av { grid-row: span 2; width: 40px; height: 40px; border-radius: 50%; background: var(--header); color: var(--header-ink); display: grid; place-items: center; font-weight: 800; }
+.fm small { color: var(--mute); font-size: 12px; }
+.fm b { grid-row: span 2; white-space: nowrap; font-size: 14px; }
+.fm::after { content: none; }
+.danger { background: none; border: 0; color: var(--expense); font-weight: 700; font-size: 13.5px; padding: 10px 0 0; cursor: pointer; text-decoration: underline; }
+.joinbox { margin-top: 22px; width: 100%; max-width: 320px; text-align: left; }
+.joinbox p { font-size: 13px; }
+.joinbox input { width: 100%; text-align: center; font-size: 22px; font-weight: 800; letter-spacing: 4px; text-transform: uppercase; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 8px 0; background: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.joinbox .btn { --accent: var(--header); }
+.joinbox .jerr { color: var(--expense); font-weight: 700; min-height: 18px; }
+.sheet.tall { max-height: 88vh; overflow-y: auto; }
+.fmlist .tx { font-size: 14px; }
+@media (min-width: 900px) { #famCard { grid-column: 1 / -1; } .sheet.tall { max-height: 84vh; } }
+#famBox .ct { margin-top: 14px; }
+#famBox .fhead + .fcode { margin-top: 0; }

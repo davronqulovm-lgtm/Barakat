@@ -131,7 +131,8 @@ Deno.serve(async (req) => {
     const t = await db.from("entries").select("id", { head: true, count: "exact" }).limit(1);
     const d = await db.from("debts").select("id", { head: true, count: "exact" }).limit(1);
     const r = await db.from("reminders").select("id", { head: true, count: "exact" }).limit(1);
-    return json({ ok: true, token: !!Deno.env.get("TELEGRAM_BOT_TOKEN"), table: !t.error, debts: !d.error, reminders: !r.error });
+    const f = await db.from("families").select("id", { head: true, count: "exact" }).limit(1);
+    return json({ ok: true, token: !!Deno.env.get("TELEGRAM_BOT_TOKEN"), table: !t.error, debts: !d.error, reminders: !r.error, family: !f.error });
   }
 
   // Daily job (09:00 Tashkent): the bot messages each user about tomorrow's and today's reminders and debts.
@@ -144,12 +145,24 @@ Deno.serve(async (req) => {
   const uid = await telegramUser(String(body.initData || ""));
   if (!uid) return json({ error: "not_telegram" }, 401);
 
-  // Private mode: only Telegram IDs listed in the ALLOWED_USERS secret may use the app
-  // (comma-separated, e.g. "12345" or "12345,67890" for family). If the secret is empty, anyone may.
-  const allowed = (Deno.env.get("ALLOWED_USERS") || "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (allowed.length && !allowed.includes(String(uid))) return json({ error: "private", id: uid }, 403);
-
   const action = body.action;
+
+  // The person's Telegram name (initData is already verified above)
+  let tgName = "";
+  try {
+    const u = JSON.parse(new URLSearchParams(String(body.initData)).get("user") || "{}");
+    tgName = [u.first_name, u.last_name].filter(Boolean).join(" ").trim().slice(0, 60);
+  } catch { /* no name */ }
+
+  // Private mode: only Telegram IDs listed in the ALLOWED_USERS secret may use the app
+  // (comma-separated). Members of a family may use it too, and anyone may try to join with a code.
+  // If the secret is empty, anyone may.
+  const allowed = (Deno.env.get("ALLOWED_USERS") || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const isOwner = !allowed.length || allowed.includes(String(uid));
+  if (!isOwner && action !== "fam_join") {
+    const m = await db.from("family_members").select("tg_user_id").eq("tg_user_id", uid).maybeSingle();
+    if (!m.data) return json({ error: "private", id: uid }, 403);
+  }
 
   if (action === "list") {
     const { data, error } = await db.from("entries")
@@ -273,6 +286,129 @@ Deno.serve(async (req) => {
   if (action === "rem_test") {
     const ok = await sendTelegram(uid, "✅ <b>Barakat</b>: eslatmalar ishlayapti! Har kuni soat 09:00 da shu yerga xabar keladi.");
     return ok ? json({ ok: true }) : json({ error: "tg_send" }, 502);
+  }
+
+  // ---------- Oila (family) ----------
+  // Who am I in a family? head → my family; member → the family I joined.
+  async function myFamily() {
+    const head = await db.from("families").select("id,head_id,name,code").eq("head_id", uid).maybeSingle();
+    if (head.data) return { role: "head", fam: head.data };
+    const mem = await db.from("family_members").select("family_id").eq("tg_user_id", uid).maybeSingle();
+    if (mem.data) {
+      const f = await db.from("families").select("id,head_id,name,code").eq("id", mem.data.family_id).maybeSingle();
+      if (f.data) return { role: "member", fam: f.data };
+    }
+    return { role: null, fam: null };
+  }
+  const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I
+  const newCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => CODE_CHARS[b % CODE_CHARS.length]).join("");
+
+  if (action === "fam_get") {
+    const { role, fam } = await myFamily();
+    if (!role) return json({ role: null, canCreate: isOwner });
+    if (role === "member") {
+      const head = await db.from("family_members").select("name").eq("tg_user_id", fam.head_id).maybeSingle();
+      return json({ role, family: { name: fam.name }, headName: head.data?.name || "" });
+    }
+    const mem = await db.from("family_members").select("tg_user_id,name,joined_at").eq("family_id", fam.id).order("joined_at");
+    if (mem.error) return json({ error: "db_fam" }, 500);
+    return json({ role, family: { name: fam.name, code: fam.code }, members: mem.data });
+  }
+
+  if (action === "fam_create") {
+    if (!isOwner) return json({ error: "fam_not_allowed" }, 403);
+    const { role } = await myFamily();
+    if (role) return json({ error: "fam_already" }, 400);
+    const name = cleanText(body.name, 60) || (tgName ? tgName + " oilasi" : "Oila");
+    for (let i = 0; i < 5; i++) {
+      const ins = await db.from("families").insert({ head_id: uid, name, code: newCode() }).select("id").single();
+      if (!ins.error) {
+        // the head is listed as a member of their own family, so everyone has a name in one place
+        await db.from("family_members").upsert({ tg_user_id: uid, family_id: ins.data.id, name: tgName });
+        return json({ ok: true });
+      }
+    }
+    return json({ error: "db_fam" }, 500);
+  }
+
+  if (action === "fam_join") {
+    const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length < 6) return json({ error: "fam_code" }, 400);
+    const { role } = await myFamily();
+    if (role) return json({ error: "fam_already" }, 400);
+    const f = await db.from("families").select("id").eq("code", code).maybeSingle();
+    if (!f.data) return json({ error: "fam_code" }, 404);
+    const ins = await db.from("family_members").insert({ tg_user_id: uid, family_id: f.data.id, name: tgName });
+    if (ins.error) return json({ error: "db_fam" }, 500);
+    return json({ ok: true });
+  }
+
+  if (action === "fam_leave") {
+    // member: leave the family. head: delete the whole family (members are removed too).
+    const { role, fam } = await myFamily();
+    if (!role) return json({ ok: true });
+    const r = role === "head"
+      ? await db.from("families").delete().eq("id", fam.id).eq("head_id", uid)
+      : await db.from("family_members").delete().eq("tg_user_id", uid);
+    if (r.error) return json({ error: "db_fam" }, 500);
+    return json({ ok: true });
+  }
+
+  if (action === "fam_remove" || action === "fam_newcode" || action === "fam_summary" || action === "fam_entries") {
+    const { role, fam } = await myFamily();
+    if (role !== "head") return json({ error: "fam_not_head" }, 403);
+
+    if (action === "fam_newcode") {
+      const code = newCode();
+      const r = await db.from("families").update({ code }).eq("id", fam.id);
+      if (r.error) return json({ error: "db_fam" }, 500);
+      return json({ code });
+    }
+
+    const mem = await db.from("family_members").select("tg_user_id,name").eq("family_id", fam.id);
+    if (mem.error) return json({ error: "db_fam" }, 500);
+    const ids = (mem.data || []).map((m) => Number(m.tg_user_id));
+    if (!ids.includes(uid)) ids.push(uid);
+
+    if (action === "fam_remove") {
+      const who = Number(body.member);
+      if (!ids.includes(who) || who === uid) return json({ error: "fam_member" }, 400);
+      const r = await db.from("family_members").delete().eq("tg_user_id", who).eq("family_id", fam.id);
+      if (r.error) return json({ error: "db_fam" }, 500);
+      return json({ ok: true });
+    }
+
+    const from = isDate(body.from) ? body.from : "1970-01-01";
+    const to = isDate(body.to) ? body.to : "2999-01-01";
+
+    if (action === "fam_entries") {
+      const who = Number(body.member);
+      if (!ids.includes(who)) return json({ error: "fam_member" }, 400);
+      const { data, error } = await db.from("entries").select("id,kind,cat,amt,note,date,created_at")
+        .eq("tg_user_id", who).gte("date", from).lt("date", to)
+        .order("date", { ascending: false }).order("created_at", { ascending: false }).limit(300);
+      if (error) return json({ error: "db" }, 500);
+      return json({ entries: data });
+    }
+
+    // fam_summary: totals per person and spending by category, for the period
+    const { data, error } = await db.from("entries").select("tg_user_id,kind,cat,amt")
+      .in("tg_user_id", ids).gte("date", from).lt("date", to).limit(20000);
+    if (error) return json({ error: "db" }, 500);
+    const people = new Map<number, { id: number; inc: number; out: number; sav: number }>();
+    ids.forEach((id) => people.set(id, { id, inc: 0, out: 0, sav: 0 }));
+    const cats: Record<string, number> = {};
+    for (const e of data || []) {
+      const p = people.get(Number(e.tg_user_id));
+      if (!p) continue;
+      const a = Number(e.amt);
+      if (e.kind === "income") p.inc += a;
+      else if (e.kind === "expense") { p.out += a; cats[e.cat] = (cats[e.cat] || 0) + a; }
+      else p.sav += a;
+    }
+    const names = new Map((mem.data || []).map((m) => [Number(m.tg_user_id), m.name]));
+    const list = [...people.values()].map((p) => ({ ...p, name: names.get(p.id) || "", me: p.id === uid }));
+    return json({ people: list, cats });
   }
 
   return json({ error: "unknown_action" }, 400);
