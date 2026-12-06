@@ -181,8 +181,8 @@ details[open].cd summary { margin-bottom: 6px; }
 }
 
 /* ===== Warm Asosiy: greeting, proverb, seasons, hide numbers ===== */
-.home-hd { position: relative; overflow: hidden; }
-.home-hd > *:not(.fx) { position: relative; z-index: 1; }
+.home-hd, .hd.deco { position: relative; overflow: hidden; }
+.home-hd > *:not(.fx), .hd.deco > *:not(.fx) { position: relative; z-index: 1; }
 .home-hd .hello { font-size: 17px; font-weight: 800; opacity: 1; }
 .say { font-size: 13px; font-style: italic; opacity: .85; margin-top: 2px; }
 .fest { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: var(--pattern); color: var(--ink); font-weight: 800; font-size: 13px; }
@@ -213,7 +213,7 @@ details[open].cd summary { margin-bottom: 6px; }
   .fx i, .garland i { animation: none; }
   .fx i { display: none; }
 }
-.home-hd.lights { padding-bottom: 34px; }
+.hd.deco.lights { padding-bottom: 34px; }
 
 /* seasonal picture in the header corner */
 .home-hd > .scene { position: absolute; right: 0; bottom: 0; width: 220px; height: 170px; z-index: 0; pointer-events: none; }
@@ -237,8 +237,21 @@ details[open].cd summary { margin-bottom: 6px; }
 .fx i.conf { width: 7px; height: 11px; border-radius: 2px; top: -14px; animation: confetti ease-in 1 forwards; }
 @keyframes confetti { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--sway), 300px) rotate(540deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } }
+/* scene on any decorated header */
+.hd.deco > .scene { position: absolute; z-index: 0; pointer-events: none; }
+.hd.deco > .scene svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* small headers (Hisobot, Qarzlar, Eslatma): picture fits the header height, left of the label */
+.hd.mini > .scene { top: 6px; bottom: 0; height: auto; width: 150px; right: 92px; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 25%); mask-image: linear-gradient(to right, transparent 0, #000 25%); }
+.hd.mini.lights > .scene { bottom: 20px; }
+@media (min-width: 900px) {
+  .hd.mini > .scene { width: 220px; right: max(150px, calc((100% - 1100px) / 2 + 150px)); -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%, #000 88%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 22%, #000 88%, transparent 100%); }
+}
 .home-hd > .scene { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%); mask-image: linear-gradient(to right, transparent 0, #000 22%); }
 @media (max-width: 899px) { .home-hd > .scene { width: 175px; height: 135px; right: -6px; } }
 @media (min-width: 900px) { .home-hd > .scene { width: 340px; height: 263px; bottom: 0; } .home-hd.lights > .scene { bottom: 18px; } }
 @media (min-width: 900px) { .home-hd > .scene { width: 300px; height: 232px; right: max(150px, calc((100% - 1100px) / 2 + 150px)); } }
 @media (min-width: 900px) { .home-hd > .scene { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%, #000 88%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 22%, #000 88%, transparent 100%); } }
+.hd.mini { padding-bottom: 30px; }
+.hd.mini.lights { padding-bottom: 46px; }
+.hd.mini > .scene { width: 170px; }
+@media (min-width: 900px) { .hd.mini > .scene { width: 260px; } }
