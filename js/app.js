@@ -25,7 +25,13 @@
   }
 
   const $ = (s) => document.querySelector(s);
-  const L = window.I18N, t = L.t;
+  // languages (if js/i18n.js didn't load, keep working in Oʻzbekcha)
+  const L = window.I18N || {
+    lang: 'uz', LANGS: { uz: 'Oʻzbekcha' }, translatePage() {}, setLang() {},
+    MONTHS: ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'],
+    t: (s, v) => (v ? String(s).replace(/\{([a-z]+)\}/g, (m, k) => (k in v ? v[k] : m)) : s),
+  };
+  const t = L.t;
   const SOM = t("so'm");
   L.translatePage();
   const OLD_KEY = 'barakat-entries';   // entries saved on the phone before cloud saving
