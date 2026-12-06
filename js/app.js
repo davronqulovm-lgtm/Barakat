@@ -340,6 +340,25 @@
     svg.innerHTML = out;
   }
 
+  // ---------- debts in the budget ----------
+  // Lending takes money out, borrowing brings it in, repayments reverse that.
+  // "Old" debts (from before Barakat) count only when they are repaid.
+  const dayOf = (iso) => ds(new Date(iso));
+  function debtFlows(a, b) {
+    const f = { lentOut: 0, borrowedIn: 0, backToMe: 0, repaidByMe: 0 };
+    (typeof debts === 'undefined' ? [] : debts).forEach((d) => {
+      const made = dayOf(d.created_at);
+      if (!d.old && made >= a && made < b) { if (d.dir === 'lent') f.lentOut += d.amt; else f.borrowedIn += d.amt; }
+      if (d.paid && d.paid_at) {
+        const back = dayOf(d.paid_at);
+        if (back >= a && back < b) { if (d.dir === 'lent') f.backToMe += d.amt; else f.repaidByMe += d.amt; }
+      }
+    });
+    f.in = f.borrowedIn + f.backToMe;
+    f.out = f.lentOut + f.repaidByMe;
+    return f;
+  }
+
   // ---------- render ----------
   function render() {
     const ym = today().slice(0, 7);
@@ -347,13 +366,17 @@
     const inc = month.filter((e) => e.kind === 'income').reduce((a, e) => a + e.amt, 0);
     const spent = month.filter((e) => e.kind === 'expense').reduce((a, e) => a + e.amt, 0);
     const saved = month.filter((e) => e.kind === 'savings').reduce((a, e) => a + e.amt, 0);
-    const left = inc - spent - saved;
+    const t0 = new Date(), mStart = ds(new Date(t0.getFullYear(), t0.getMonth(), 1)), mEnd = ds(new Date(t0.getFullYear(), t0.getMonth() + 1, 1));
+    const F = debtFlows(mStart, mEnd);
+    const left = inc + F.in - spent - saved - F.out;
 
     $('#left').textContent = money(left);
     $('#sSpent').textContent = money(spent);
     $('#sSaved').textContent = money(saved);
+    $('#sDebt').textContent = money(F.out);
+    $('#sDebtRow').hidden = !F.out;
     $('#sLeft').textContent = money(Math.max(0, left));
-    drawPie([{ v: spent, c: 'var(--expense)' }, { v: saved, c: 'var(--income)' }, { v: Math.max(0, left), c: 'var(--balance)' }]);
+    drawPie([{ v: spent, c: 'var(--expense)' }, { v: saved, c: 'var(--income)' }, { v: F.out, c: 'var(--debt)' }, { v: Math.max(0, left), c: 'var(--balance)' }]);
 
     const list = $('#list');
     list.textContent = '';
@@ -397,10 +420,33 @@
     if (period === 'month') return MONTHS[s.getMonth()] + ' ' + s.getFullYear();
     return String(s.getFullYear());
   }
+  // banners at the top of Hisobot about debts
+  function renderAlerts(openD, owedToMe, iOwe) {
+    const box = $('#rAlerts'); box.textContent = '';
+    const t = today(), soon = ds(new Date(Date.now() + 3 * 864e5));
+    const add = (color, title, sub, amt) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'alert'; b.style.setProperty('--c', color);
+      const sp = document.createElement('span'); sp.textContent = title;
+      const sm = document.createElement('small'); sm.textContent = sub; sp.appendChild(sm);
+      b.appendChild(sp);
+      if (amt !== undefined) { const v = document.createElement('b'); v.textContent = money(amt); b.appendChild(v); }
+      b.addEventListener('click', () => { const tb = document.querySelector('.tabs [data-tab=debts]'); if (tb) tb.click(); });
+      box.appendChild(b);
+    };
+    const who = (d) => d.dir === 'lent' ? d.person + ' sizga qaytarishi kerak' : d.person + 'ga qaytarishingiz kerak';
+    openD.filter((d) => d.due && d.due < t).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3)
+      .forEach((d) => add('var(--expense)', '⚠️ ' + who(d), 'Muddati oʻtdi: ' + dayMon(d.due), d.amt));
+    openD.filter((d) => d.due && d.due >= t && d.due <= soon).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3)
+      .forEach((d) => add('var(--balance)', '⏰ ' + who(d), d.due === t ? 'Bugun' : 'Muddat: ' + dayMon(d.due), d.amt));
+    if (openD.length) add('var(--debt)', '🤝 Qarzlar', 'Sizga qarzdorlar: ' + money(owedToMe) + " · Sizning qarzingiz: " + money(iOwe));
+  }
+
   function renderReport() {
     const [s, e] = range(period, anchor);
     const R = sums(s, e);
-    const bal = R.inc - R.out - R.sav;
+    const F = debtFlows(ds(s), ds(e));
+    const bal = R.inc + F.in - R.out - R.sav - F.out;
     $('#rPeriod').textContent = periodLabel(s, e);
     $('#rLabel').textContent = { week: 'Hafta', month: 'Oy', year: 'Yil' }[period];
     $('#rIn').textContent = money(R.inc);
@@ -424,12 +470,26 @@
     $('#rCmp').textContent = cmp;
 
     // pie: where the income went
-    const left = Math.max(0, bal), tot = R.out + R.sav + left;
+    const left = Math.max(0, bal), tot = R.out + R.sav + F.out + left;
     const pct = (v) => tot ? Math.round(v / tot * 100) + '% · ' : '';
-    drawPie([{ v: R.out, c: 'var(--expense)' }, { v: R.sav, c: 'var(--income)' }, { v: left, c: 'var(--balance)' }], $('#rPie'));
+    drawPie([{ v: R.out, c: 'var(--expense)' }, { v: R.sav, c: 'var(--income)' }, { v: F.out, c: 'var(--debt)' }, { v: left, c: 'var(--balance)' }], $('#rPie'));
     $('#rPSpent').textContent = pct(R.out) + money(R.out);
     $('#rPSaved').textContent = pct(R.sav) + money(R.sav);
+    $('#rPDebt').textContent = pct(F.out) + money(F.out);
+    $('#rPDebtRow').hidden = !F.out;
     $('#rPLeft').textContent = pct(left) + money(left);
+
+    // debts card: what moved in this period, and the balance if all open debts were settled
+    const openD = (typeof debts === 'undefined' ? [] : debts).filter((d) => !d.paid);
+    const owedToMe = openD.filter((d) => d.dir === 'lent').reduce((t, d) => t + d.amt, 0);
+    const iOwe = openD.filter((d) => d.dir === 'borrowed').reduce((t, d) => t + d.amt, 0);
+    $('#rDebtCard').hidden = !(F.lentOut || F.borrowedIn || F.backToMe || F.repaidByMe || openD.length);
+    $('#rdLent').textContent = money(F.lentOut);
+    $('#rdBorrowed').textContent = money(F.borrowedIn);
+    $('#rdBack').textContent = money(F.backToMe);
+    $('#rdRepaid').textContent = money(F.repaidByMe);
+    $('#rdNet').textContent = money(bal + owedToMe - iOwe) + " so'm";
+    renderAlerts(openD, owedToMe, iOwe);
 
     // where the money went, by category
     const by = {};
@@ -602,6 +662,7 @@
     paid.forEach((d) => pbox.appendChild(debtRow(d)));
     $('#dPaidBox').hidden = paid.length === 0;
     $('#dPaidN').textContent = '(' + paid.length + ')';
+    render(); // balance and report include debts
   }
 
   async function syncDebts() {
@@ -624,7 +685,7 @@
     $('#dTitle').textContent = dir === 'lent' ? 'Qarz berdim' : 'Qarz oldim';
     $('#dTitle').style.color = c;
     $('#dPerson').placeholder = dir === 'lent' ? 'Kimga berdingiz? (ism)' : 'Kimdan oldingiz? (ism)';
-    $('#dAmt').value = ''; $('#dPerson').value = ''; $('#dNote').value = ''; $('#dDue').value = '';
+    $('#dAmt').value = ''; $('#dPerson').value = ''; $('#dNote').value = ''; $('#dDue').value = ''; $('#dOld').checked = false;
     $('#dim').hidden = false; $('#dSheet').hidden = false;
     setTimeout(() => $('#dAmt').focus(), 50);
     if (tg && tg.BackButton) tg.BackButton.show();
@@ -638,7 +699,7 @@
     if (!amt) { $('#dAmt').focus(); return; }
     const person = $('#dPerson').value.trim();
     if (!person) { $('#dPerson').focus(); return; }
-    const debt = { dir: dDir, person, amt, note: $('#dNote').value.trim(), due: $('#dDue').value || null };
+    const debt = { dir: dDir, person, amt, note: $('#dNote').value.trim(), due: $('#dDue').value || null, old: $('#dOld').checked };
     closeSheet();
     const temp = Object.assign({ id: 'tmp' + Date.now(), paid: false, paid_at: null, created_at: new Date().toISOString() }, debt);
     debts.push(temp); renderDebts();

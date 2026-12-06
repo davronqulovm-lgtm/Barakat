@@ -9,8 +9,8 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/theme.css?v=14">
-  <link rel="stylesheet" href="css/app.css?v=14">
+  <link rel="stylesheet" href="css/theme.css?v=15">
+  <link rel="stylesheet" href="css/app.css?v=15">
 </head>
 <body>
   <main class="app">
@@ -54,6 +54,7 @@
         <div class="lgd">
           <p><i style="background:var(--expense)"></i>Sarflandi<b id="sSpent">0.00</b></p>
           <p><i style="background:var(--income)"></i>Jamg'arildi<b id="sSaved">0.00</b></p>
+          <p id="sDebtRow" hidden><i style="background:var(--debt)"></i>Qarzlarga<b id="sDebt">0.00</b></p>
           <p><i style="background:var(--balance)"></i>Qoldiq<b id="sLeft">0.00</b></p>
         </div>
       </div>
@@ -78,6 +79,7 @@
     </header>
     <div class="suz" aria-hidden="true"></div>
     <section class="pad">
+      <div id="rAlerts"></div>
       <div class="seg" role="group" aria-label="Davr">
         <button type="button" data-p="week">Hafta</button>
         <button type="button" data-p="month" aria-pressed="true">Oy</button>
@@ -104,9 +106,21 @@
           <div class="lgd">
             <p><i style="background:var(--expense)"></i>Sarflandi<b id="rPSpent"></b></p>
             <p><i style="background:var(--income)"></i>Jamg'arildi<b id="rPSaved"></b></p>
+            <p id="rPDebtRow" hidden><i style="background:var(--debt)"></i>Qarzlarga<b id="rPDebt"></b></p>
             <p><i style="background:var(--balance)"></i>Qoldiq<b id="rPLeft"></b></p>
           </div>
         </div>
+      </div>
+
+      <div class="cd" id="rDebtCard" hidden>
+        <div class="ct">Qarzlar harakati</div>
+        <div class="dg">
+          <p><em>Qarz berdim</em><b id="rdLent" style="color:var(--debt)"></b></p>
+          <p><em>Qarz oldim</em><b id="rdBorrowed"></b></p>
+          <p><em>Menga qaytarildi</em><b id="rdBack" style="color:var(--income)"></b></p>
+          <p><em>Men qaytardim</em><b id="rdRepaid" style="color:var(--expense)"></b></p>
+        </div>
+        <p class="net">Hamma qarzlar yopilsa, qoldiq: <b id="rdNet"></b></p>
       </div>
 
       <div class="cd">
@@ -227,6 +241,7 @@
     </label>
     <input class="inp" id="dPerson" placeholder="Kimga? (ism)" maxlength="40" autocomplete="off">
     <input class="inp" id="dNote" placeholder="Izoh (ixtiyoriy)" maxlength="60">
+    <label class="chk"><input type="checkbox" id="dOld"> <span>Eski qarz — Barakat'dan oldin boʻlgan<small>Balansga taʼsir qilmaydi, faqat qaytarilganda hisoblanadi</small></span></label>
     <label class="due">Qaytarish muddati <small>(ixtiyoriy)</small><input class="inp" id="dDue" type="date"></label>
     <button class="btn" type="submit">Saqlash</button>
   </form>
@@ -267,7 +282,7 @@
     <button class="btn ghost" type="button" id="rmADel">O'chirish</button>
   </div>
 
-  <script src="js/scenes.js?v=14"></script>
-  <script src="js/app.js?v=14"></script>
+  <script src="js/scenes.js?v=15"></script>
+  <script src="js/app.js?v=15"></script>
 </body>
 </html>

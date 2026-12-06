@@ -192,7 +192,7 @@ Deno.serve(async (req) => {
   }
 
   // ---------- Qarzlar (debts) ----------
-  const DEBT_COLS = "id,dir,person,amt,note,due,paid,paid_at,created_at";
+  const DEBT_COLS = "id,dir,person,amt,note,due,paid,paid_at,created_at,old";
 
   if (action === "debts_list") {
     const { data, error } = await db.from("debts").select(DEBT_COLS)
@@ -209,7 +209,7 @@ Deno.serve(async (req) => {
     if (!(amt > 0 && amt < 1e12)) return json({ error: "amount" }, 400);
     const person = cleanText(d.person, 40);
     if (!person) return json({ error: "person" }, 400);
-    const row = { tg_user_id: uid, dir, person, amt, note: cleanText(d.note, 60), due: isDate(d.due) ? d.due : null };
+    const row = { tg_user_id: uid, dir, person, amt, note: cleanText(d.note, 60), due: isDate(d.due) ? d.due : null, old: d.old === true };
     const { data, error } = await db.from("debts").insert(row).select(DEBT_COLS);
     if (error) return json({ error: "db_debts" }, 500);
     return json({ debts: data });
