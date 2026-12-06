@@ -5,7 +5,10 @@
 // so we know exactly which Telegram user is asking. Then we read or write
 // ONLY that user's entries and debts.
 //
-// Secret needed (Edge Functions → Secrets): TELEGRAM_BOT_TOKEN
+// Secrets (Edge Functions → Secrets):
+//   TELEGRAM_BOT_TOKEN  – the bot's token
+//   ALLOWED_USERS       – Telegram IDs that may use the app (comma-separated)
+//   CRON_SECRET         – long random text; the daily 09:00 job must send it
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -58,6 +61,64 @@ const KINDS = ["income", "expense", "savings"];
 const isDate = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const cleanText = (s: unknown, max: number) => String(s ?? "").trim().slice(0, max);
 
+
+// ---------- Telegram messages ----------
+const APP_URL = "https://davronqulovm-lgtm.github.io/Barakat/";
+const MONTHS = ["Yan", "Fev", "Mar", "Apr", "May", "Iyun", "Iyul", "Avg", "Sen", "Okt", "Noy", "Dek"];
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const fmt = (n: number) => Number(n).toLocaleString("en-US");
+const dayMon = (iso: string) => Number(iso.slice(8, 10)) + " " + MONTHS[Number(iso.slice(5, 7)) - 1];
+// today's date in Tashkent (UTC+5)
+const tashkentDay = (plusDays = 0) => new Date(Date.now() + 5 * 3600e3 + plusDays * 864e5).toISOString().slice(0, 10);
+
+function nextMonth(iso: string): string {
+  const y = Number(iso.slice(0, 4)), m = Number(iso.slice(5, 7)), d = Number(iso.slice(8, 10));
+  const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+  const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+}
+
+async function sendTelegram(chatId: number, text: string): Promise<boolean> {
+  const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  if (!token) return false;
+  const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      chat_id: chatId, text, parse_mode: "HTML",
+      reply_markup: { inline_keyboard: [[{ text: "Barakat'ni ochish", web_app: { url: APP_URL } }]] },
+    }),
+  });
+  return r.ok;
+}
+
+async function dailyMessages() {
+  const today = tashkentDay(0), tomorrow = tashkentDay(1);
+  const days = [today, tomorrow];
+  const rem = await db.from("reminders").select("tg_user_id,title,amt,due").eq("done", false).in("due", days);
+  const debt = await db.from("debts").select("tg_user_id,dir,person,amt,due").eq("paid", false).in("due", days);
+  if (rem.error || debt.error) return { error: "db" };
+
+  const lines = new Map<number, string[]>();
+  const add = (uid: number, due: string, text: string) => {
+    if (!lines.has(uid)) lines.set(uid, []);
+    lines.get(uid)!.push((due === today ? "🔴 <b>Bugun</b>: " : "🟡 <b>Ertaga</b>: ") + text);
+  };
+  for (const r of rem.data || []) add(r.tg_user_id, r.due, esc(r.title) + (r.amt ? ` — ${fmt(r.amt)} so'm` : ""));
+  for (const d of debt.data || []) {
+    add(d.tg_user_id, d.due, d.dir === "lent"
+      ? `${esc(d.person)} sizga ${fmt(d.amt)} so'm qaytarishi kerak`
+      : `${esc(d.person)}ga ${fmt(d.amt)} so'm qaytarishingiz kerak`);
+  }
+
+  let sent = 0;
+  for (const [uid, list] of lines) {
+    list.sort(); // "Bugun" before "Ertaga"
+    if (await sendTelegram(uid, "⏰ <b>Barakat eslatmasi</b>\n\n" + list.join("\n"))) sent++;
+  }
+  return { ok: true, users: lines.size, sent };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -69,7 +130,15 @@ Deno.serve(async (req) => {
   if (body.action === "health") {
     const t = await db.from("entries").select("id", { head: true, count: "exact" }).limit(1);
     const d = await db.from("debts").select("id", { head: true, count: "exact" }).limit(1);
-    return json({ ok: true, token: !!Deno.env.get("TELEGRAM_BOT_TOKEN"), table: !t.error, debts: !d.error });
+    const r = await db.from("reminders").select("id", { head: true, count: "exact" }).limit(1);
+    return json({ ok: true, token: !!Deno.env.get("TELEGRAM_BOT_TOKEN"), table: !t.error, debts: !d.error, reminders: !r.error });
+  }
+
+  // Daily job (09:00 Tashkent): the bot messages each user about tomorrow's and today's reminders and debts.
+  if (body.action === "cron") {
+    const want = Deno.env.get("CRON_SECRET") || "";
+    if (want.length < 16 || String(body.secret || "") !== want) return json({ error: "forbidden" }, 403);
+    return json(await dailyMessages());
   }
 
   const uid = await telegramUser(String(body.initData || ""));
@@ -158,6 +227,52 @@ Deno.serve(async (req) => {
     const { error } = await db.from("debts").delete().eq("tg_user_id", uid).eq("id", String(body.id || ""));
     if (error) return json({ error: "db_debts" }, 500);
     return json({ ok: true });
+  }
+
+  // ---------- Eslatma (reminders) ----------
+  const REM_COLS = "id,title,amt,due,repeat,done,created_at";
+
+  if (action === "rem_list") {
+    const { data, error } = await db.from("reminders").select(REM_COLS)
+      .eq("tg_user_id", uid).order("due", { ascending: true }).limit(1000);
+    if (error) return json({ error: "db_rem" }, 500);
+    return json({ reminders: data });
+  }
+
+  if (action === "rem_add") {
+    const r = (body.reminder || {}) as Record<string, unknown>;
+    const title = cleanText(r.title, 60);
+    if (!title) return json({ error: "title" }, 400);
+    if (!isDate(r.due)) return json({ error: "due" }, 400);
+    const amt = r.amt ? Math.round(Number(r.amt)) : null;
+    if (amt !== null && !(amt > 0 && amt < 1e12)) return json({ error: "amount" }, 400);
+    const repeat = r.repeat === "monthly" ? "monthly" : "once";
+    const { data, error } = await db.from("reminders")
+      .insert({ tg_user_id: uid, title, amt, due: r.due, repeat }).select(REM_COLS);
+    if (error) return json({ error: "db_rem" }, 500);
+    return json({ reminders: data });
+  }
+
+  if (action === "rem_done") {
+    // one-time: mark done. monthly: move to the same day next month.
+    const id = String(body.id || "");
+    const cur = await db.from("reminders").select("repeat,due").eq("tg_user_id", uid).eq("id", id).maybeSingle();
+    if (cur.error || !cur.data) return json({ error: "db_rem" }, 500);
+    const change = cur.data.repeat === "monthly" ? { due: nextMonth(cur.data.due) } : { done: true };
+    const { data, error } = await db.from("reminders").update(change).eq("tg_user_id", uid).eq("id", id).select(REM_COLS);
+    if (error) return json({ error: "db_rem" }, 500);
+    return json({ reminders: data });
+  }
+
+  if (action === "rem_delete") {
+    const { error } = await db.from("reminders").delete().eq("tg_user_id", uid).eq("id", String(body.id || ""));
+    if (error) return json({ error: "db_rem" }, 500);
+    return json({ ok: true });
+  }
+
+  if (action === "rem_test") {
+    const ok = await sendTelegram(uid, "✅ <b>Barakat</b>: eslatmalar ishlayapti! Har kuni soat 09:00 da shu yerga xabar keladi.");
+    return ok ? json({ ok: true }) : json({ error: "tg_send" }, 502);
   }
 
   return json({ error: "unknown_action" }, 400);

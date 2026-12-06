@@ -105,6 +105,14 @@
       } catch (e) {}
       return 'Sozlash xatosi: qarzlar bazasi xatosi';
     }
+    if (code === 'db_rem') {
+      try {
+        const h = await call('health');
+        if (h.reminders === false) return "Sozlash xatosi: 'reminders' jadvali yo'q (03 SQL'ni ishga tushiring)";
+      } catch (e) {}
+      return 'Sozlash xatosi: eslatmalar bazasi xatosi';
+    }
+    if (code === 'tg_send') return "Bot xabar yubora olmadi (botda /start bosilganmi?)";
     if (code === 'unknown_action') return "Sozlash xatosi: funksiya eski (yangi kodni Deploy qiling)";
     if (code === 'network' || code === 'http_404' || code === 'http_401') {
       return "Sozlash xatosi: funksiyaga ulanib bo'lmadi (" + code + ')';
@@ -285,17 +293,19 @@
   $('#rNext').addEventListener('click', () => shift(1));
 
   // ---------- bottom menu ----------
-  const SOON = { remind: 'Eslatmalar' };
+  const SOON = {};
   document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
     const tab = b.dataset.tab;
     document.querySelectorAll('.tabs button').forEach((x) => { if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     $('#v-home').hidden = tab !== 'home';
     $('#v-report').hidden = tab !== 'report';
     $('#v-debts').hidden = tab !== 'debts';
+    $('#v-remind').hidden = tab !== 'remind';
     $('#v-soon').hidden = !SOON[tab];
     if (SOON[tab]) $('#soonTitle').textContent = SOON[tab];
     if (tab === 'report') renderReport();
     if (tab === 'debts') renderDebts();
+    if (tab === 'remind') renderRem();
     window.scrollTo(0, 0);
     if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
   }));
@@ -523,7 +533,173 @@
     });
   });
 
+  // ---------- Eslatma (reminders) ----------
+  const REM_KEY = cloud ? 'barakat-reminders' : 'barakat-reminders-local';
+  let rems = readLS(REM_KEY);
+  const rmStatus = (text, bad) => { const el = $('#rmSync'); if (!el) return; el.textContent = text; el.classList.toggle('bad', !!bad); };
+  const saveRems = () => writeLS(REM_KEY, rems);
+  const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ds(d); };
+  const nextMonth = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const last = new Date(y, m + 1, 0).getDate();
+    return ds(new Date(y, m, Math.min(d, last)));
+  };
+  const QUICK = ['Internet', 'Telefon', 'Kommunal', 'Kredit', 'Ijara', "O'qish to'lovi"];
+
+  function remRow(r) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'dt' + (r.done ? ' done' : '');
+    const left = document.createElement('span');
+    left.textContent = r.title;
+    const meta = document.createElement('em');
+    const t = today(), tm = plusDays(1);
+    let when = dayMon(r.due);
+    if (!r.done) {
+      if (r.due < t) { when = "Muddati o‘tdi: " + when; meta.className = 'late'; }
+      else if (r.due === t) { when = 'Bugun'; meta.className = 'late'; }
+      else if (r.due === tm) { when = 'Ertaga'; meta.className = 'soon'; }
+    }
+    meta.textContent = when + ' · ' + (r.repeat === 'monthly' ? 'Har oy' : 'Bir marta');
+    left.appendChild(meta);
+    const amt = document.createElement('b');
+    amt.textContent = r.amt ? money(r.amt) : '';
+    row.append(left, amt);
+    row.addEventListener('click', () => openRemAct(r));
+    return row;
+  }
+
+  function renderRem() {
+    const open = rems.filter((r) => !r.done).sort((a, b) => a.due.localeCompare(b.due));
+    const done = rems.filter((r) => r.done).sort((a, b) => b.due.localeCompare(a.due));
+    $('#rmCount').textContent = open.length + ' ta';
+    const box = $('#rmList'); box.textContent = '';
+    open.forEach((r) => box.appendChild(remRow(r)));
+    $('#rmEmpty').hidden = open.length > 0;
+    const dbox = $('#rmDone'); dbox.textContent = '';
+    done.forEach((r) => dbox.appendChild(remRow(r)));
+    $('#rmDoneBox').hidden = done.length === 0;
+    $('#rmDoneN').textContent = '(' + done.length + ')';
+  }
+
+  async function syncRem() {
+    if (!cloud) return;
+    rmStatus('Yuklanmoqda…');
+    try {
+      const data = await call('rem_list');
+      rems = data.reminders.map((r) => Object.assign(r, { amt: r.amt ? Number(r.amt) : null }));
+      saveRems(); renderRem();
+      rmStatus('Bulutda saqlangan ☁️');
+    } catch (e) { rmStatus(await explain(e), true); }
+  }
+
+  // add sheet
+  let rep = 'once';
+  const chipBox = $('#rmChips');
+  QUICK.forEach((q) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = q;
+    b.onclick = () => { $('#rmTitle').value = q; chipBox.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); };
+    chipBox.appendChild(b);
+  });
+  document.querySelectorAll('[data-rep]').forEach((b) => b.addEventListener('click', () => {
+    rep = b.dataset.rep;
+    document.querySelectorAll('[data-rep]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  $('#rmAdd').addEventListener('click', () => {
+    document.documentElement.style.setProperty('--accent', 'var(--header)');
+    $('#rmTitle').value = ''; $('#rmAmt').value = ''; $('#rmDue').value = plusDays(1);
+    chipBox.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+    rep = 'once';
+    document.querySelectorAll('[data-rep]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.rep === 'once')));
+    $('#dim').hidden = false; $('#rmSheet').hidden = false;
+    if (tg && tg.BackButton) tg.BackButton.show();
+  });
+  $('#rmAmt').addEventListener('input', (e) => { e.target.value = group(e.target.value); });
+
+  $('#rmSheet').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = $('#rmTitle').value.trim();
+    if (!title) { $('#rmTitle').focus(); return; }
+    const due = $('#rmDue').value;
+    if (!due) { $('#rmDue').focus(); return; }
+    const amt = Number($('#rmAmt').value.replace(/\D/g, '')) || null;
+    const reminder = { title, amt, due, repeat: rep };
+    closeSheet();
+    const temp = Object.assign({ id: 'tmp' + Date.now(), done: false, created_at: new Date().toISOString() }, reminder);
+    rems.push(temp); renderRem();
+    if (!cloud) { saveRems(); return; }
+    rmStatus('Saqlanmoqda…');
+    try {
+      const data = await call('rem_add', { reminder });
+      const r = data.reminders[0];
+      rems[rems.indexOf(temp)] = Object.assign(r, { amt: r.amt ? Number(r.amt) : null });
+      saveRems(); renderRem();
+      rmStatus('Bulutda saqlangan ☁️');
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    } catch (err) {
+      rems.splice(rems.indexOf(temp), 1); renderRem();
+      rmStatus('Saqlanmadi. ' + await explain(err), true);
+    }
+  });
+
+  // options for one reminder
+  let curR = null;
+  function openRemAct(r) {
+    curR = r;
+    $('#rmATitle').textContent = r.title;
+    $('#rmASub').textContent = dayMon(r.due) + ' · ' + (r.repeat === 'monthly' ? 'Har oy' : 'Bir marta') + (r.amt ? ' · ' + money(r.amt) + " so'm" : '');
+    $('#rmADone').hidden = r.done;
+    $('#rmADone').textContent = r.repeat === 'monthly' ? "To'landi ✓ (keyingi oyga o'tadi)" : "To'landi ✓";
+    document.documentElement.style.setProperty('--accent', 'var(--income)');
+    $('#dim').hidden = false; $('#rmAct').hidden = false;
+    if (tg && tg.BackButton) tg.BackButton.show();
+  }
+
+  $('#rmADone').addEventListener('click', async () => {
+    const r = curR; if (!r) return;
+    closeSheet();
+    const before = { due: r.due, done: r.done };
+    if (r.repeat === 'monthly') r.due = nextMonth(r.due); else r.done = true;
+    renderRem();
+    if (!cloud) { saveRems(); return; }
+    try {
+      const data = await call('rem_done', { id: r.id });
+      if (data.reminders && data.reminders[0]) Object.assign(r, { due: data.reminders[0].due, done: data.reminders[0].done });
+      saveRems(); renderRem(); rmStatus('Bulutda saqlangan ☁️');
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    } catch (err) {
+      Object.assign(r, before); renderRem();
+      rmStatus("O'zgarmadi. " + await explain(err), true);
+    }
+  });
+
+  $('#rmADel').addEventListener('click', () => {
+    const r = curR; if (!r) return;
+    closeSheet();
+    ask(r.title + ".\nBu eslatmani o'chirasizmi? Uni qaytib tiklab bo'lmaydi.", async () => {
+      const i = rems.indexOf(r);
+      rems.splice(i, 1); renderRem();
+      if (!cloud) { saveRems(); return; }
+      try {
+        await call('rem_delete', { id: r.id });
+        saveRems(); rmStatus("O'chirildi");
+      } catch (err) {
+        rems.splice(i, 0, r); renderRem();
+        rmStatus("O'chirilmadi. " + await explain(err), true);
+      }
+    });
+  });
+
+  $('#rmTest').addEventListener('click', async () => {
+    if (!cloud) { rmStatus("Telegram'dan oching", true); return; }
+    rmStatus('Yuborilmoqda…');
+    try { await call('rem_test'); rmStatus("Sinov xabari yuborildi — botni tekshiring 📩"); }
+    catch (err) { rmStatus(await explain(err), true); }
+  });
+
   render();
   renderDebts();
-  syncFromCloud().then(syncDebts);
+  renderRem();
+  syncFromCloud().then(syncDebts).then(syncRem);
 })();
