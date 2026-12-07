@@ -78,7 +78,45 @@ function nextMonth(iso: string): string {
   return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
 }
 
-async function sendTelegram(chatId: number, text: string): Promise<boolean> {
+// Bot texts in each language (the person picks it in Sozlamalar)
+type Lang = "uz" | "cyr" | "ru" | "en";
+const LANGS: Lang[] = ["uz", "cyr", "ru", "en"];
+const BOT: Record<Lang, Record<string, string>> = {
+  uz: {
+    open: "Barakat'ni ochish", head: "⏰ <b>Barakat eslatmasi</b>", today: "🔴 <b>Bugun</b>: ", tomorrow: "🟡 <b>Ertaga</b>: ",
+    sum: " — {a} so'm", lent: "{p} sizga {a} so'm qaytarishi kerak", borrowed: "{p}ga {a} so'm qaytarishingiz kerak",
+    test: "✅ <b>Barakat</b>: eslatmalar ishlayapti! Har kuni soat 09:00 da shu yerga xabar keladi.",
+  },
+  cyr: {
+    open: "Баракатни очиш", head: "⏰ <b>Баракат эслатмаси</b>", today: "🔴 <b>Бугун</b>: ", tomorrow: "🟡 <b>Эртага</b>: ",
+    sum: " — {a} сўм", lent: "{p} сизга {a} сўм қайтариши керак", borrowed: "{p}га {a} сўм қайтаришингиз керак",
+    test: "✅ <b>Баракат</b>: эслатмалар ишлаяпти! Ҳар куни соат 09:00 да шу ерга хабар келади.",
+  },
+  ru: {
+    open: "Открыть Barakat", head: "⏰ <b>Напоминание Barakat</b>", today: "🔴 <b>Сегодня</b>: ", tomorrow: "🟡 <b>Завтра</b>: ",
+    sum: " — {a} сум", lent: "{p} должен вернуть вам {a} сум", borrowed: "Вы должны вернуть {p}: {a} сум",
+    test: "✅ <b>Barakat</b>: напоминания работают! Каждый день в 09:00 сюда будут приходить сообщения.",
+  },
+  en: {
+    open: "Open Barakat", head: "⏰ <b>Barakat reminder</b>", today: "🔴 <b>Today</b>: ", tomorrow: "🟡 <b>Tomorrow</b>: ",
+    sum: " — {a} UZS", lent: "{p} owes you {a} UZS", borrowed: "You owe {p} {a} UZS",
+    test: "✅ <b>Barakat</b>: reminders are working! Every day at 09:00 you'll get messages here.",
+  },
+};
+const bt = (lang: Lang, key: string, v: Record<string, string> = {}) =>
+  (BOT[lang] || BOT.uz)[key].replace(/\{([a-z])\}/g, (_, k) => v[k] ?? "");
+const asLang = (x: unknown): Lang => (LANGS.includes(x as Lang) ? x as Lang : "uz");
+
+// each person's saved language (Oʻzbekcha if none saved, or if the table isn't there yet)
+async function langsOf(ids: number[]): Promise<Map<number, Lang>> {
+  const m = new Map<number, Lang>();
+  if (!ids.length) return m;
+  const r = await db.from("user_settings").select("tg_user_id,lang").in("tg_user_id", ids);
+  for (const row of r.data || []) m.set(Number(row.tg_user_id), asLang(row.lang));
+  return m;
+}
+
+async function sendTelegram(chatId: number, text: string, lang: Lang = "uz"): Promise<boolean> {
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
   if (!token) return false;
   const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -86,7 +124,7 @@ async function sendTelegram(chatId: number, text: string): Promise<boolean> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       chat_id: chatId, text, parse_mode: "HTML",
-      reply_markup: { inline_keyboard: [[{ text: "Barakat'ni ochish", web_app: { url: APP_URL } }]] },
+      reply_markup: { inline_keyboard: [[{ text: bt(lang, "open"), web_app: { url: APP_URL } }]] },
     }),
   });
   return r.ok;
@@ -99,22 +137,28 @@ async function dailyMessages() {
   const debt = await db.from("debts").select("tg_user_id,dir,person,amt,due").eq("paid", false).in("due", days);
   if (rem.error || debt.error) return { error: "db" };
 
+  const ids = [...new Set([...(rem.data || []), ...(debt.data || [])].map((x) => Number(x.tg_user_id)))];
+  const langs = await langsOf(ids);
+  const L = (uid: number) => langs.get(uid) || "uz";
+
   const lines = new Map<number, string[]>();
   const add = (uid: number, due: string, text: string) => {
     if (!lines.has(uid)) lines.set(uid, []);
-    lines.get(uid)!.push((due === today ? "🔴 <b>Bugun</b>: " : "🟡 <b>Ertaga</b>: ") + text);
+    lines.get(uid)!.push(bt(L(uid), due === today ? "today" : "tomorrow") + text);
   };
-  for (const r of rem.data || []) add(r.tg_user_id, r.due, esc(r.title) + (r.amt ? ` — ${fmt(r.amt)} so'm` : ""));
+  for (const r of rem.data || []) {
+    const uid = Number(r.tg_user_id);
+    add(uid, r.due, esc(r.title) + (r.amt ? bt(L(uid), "sum", { a: fmt(r.amt) }) : ""));
+  }
   for (const d of debt.data || []) {
-    add(d.tg_user_id, d.due, d.dir === "lent"
-      ? `${esc(d.person)} sizga ${fmt(d.amt)} so'm qaytarishi kerak`
-      : `${esc(d.person)}ga ${fmt(d.amt)} so'm qaytarishingiz kerak`);
+    const uid = Number(d.tg_user_id);
+    add(uid, d.due, bt(L(uid), d.dir === "lent" ? "lent" : "borrowed", { p: esc(d.person), a: fmt(d.amt) }));
   }
 
   let sent = 0;
   for (const [uid, list] of lines) {
-    list.sort(); // "Bugun" before "Ertaga"
-    if (await sendTelegram(uid, "⏰ <b>Barakat eslatmasi</b>\n\n" + list.join("\n"))) sent++;
+    list.sort(); // 🔴 today before 🟡 tomorrow
+    if (await sendTelegram(uid, bt(L(uid), "head") + "\n\n" + list.join("\n"), L(uid))) sent++;
   }
   return { ok: true, users: lines.size, sent };
 }
@@ -242,6 +286,13 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  // ---------- language for bot messages ----------
+  if (action === "set_lang") {
+    const r = await db.from("user_settings").upsert({ tg_user_id: uid, lang: asLang(body.lang), updated_at: new Date().toISOString() });
+    if (r.error) return json({ error: "db_settings" }, 500);
+    return json({ ok: true });
+  }
+
   // ---------- Eslatma (reminders) ----------
   const REM_COLS = "id,title,amt,due,repeat,done,created_at";
 
@@ -284,7 +335,8 @@ Deno.serve(async (req) => {
   }
 
   if (action === "rem_test") {
-    const ok = await sendTelegram(uid, "✅ <b>Barakat</b>: eslatmalar ishlayapti! Har kuni soat 09:00 da shu yerga xabar keladi.");
+    const lang = body.lang ? asLang(body.lang) : ((await langsOf([uid])).get(uid) || "uz");
+    const ok = await sendTelegram(uid, bt(lang, "test"), lang);
     return ok ? json({ ok: true }) : json({ error: "tg_send" }, 502);
   }
 
