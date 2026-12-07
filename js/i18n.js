@@ -304,6 +304,14 @@ window.I18N = (function () {
     'Yozuvlar': ['Записи', 'Entries'],
     'Oiladan chiqarish': ['Исключить из семьи', 'Remove from family'],
     '{name} oilasi': ['Семья {name}', "{name}'s family"],
+    // quick add
+    'Tez qoʻshish: taksi 25 ming': ['Быстро: такси 25 тысяч', 'Quick add: taxi 25k'],
+    'Tez qoʻshish': ['Быстрое добавление', 'Quick add'],
+    'Summa topilmadi': ['Сумма не найдена', 'No amount found'],
+    'Tahrirlash': ['Изменить', 'Edit'],
+    'Olib tashlash': ['Убрать', 'Remove'],
+    'Bekor qilish': ['Отмена', 'Cancel'],
+    '✎ bosib summani kiriting': ['Нажмите ✎ и введите сумму', 'Tap ✎ to enter the amount'],
   };
 
   const MONTHS = {

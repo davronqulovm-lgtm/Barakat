@@ -772,10 +772,12 @@
 
   // ---------- add sheet ----------
   let kind = 'expense', cat = '';
-  function openSheet(k) {
+  let sheetDate = null; // a date other than today (from quick add, e.g. "kecha")
+  function openSheet(k, pre) {
     kind = k;
     const C = CATS[k];
-    cat = C.list[0];
+    cat = pre && C.list.includes(pre.cat) ? pre.cat : C.list[0];
+    sheetDate = pre && pre.date ? pre.date : null;
     document.documentElement.style.setProperty('--accent', C.color);
     $('#shTitle').textContent = t(C.title);
     $('#shTitle').style.color = C.color;
@@ -790,7 +792,7 @@
         chips.appendChild(b);
       });
     }
-    $('#amt').value = ''; $('#note').value = '';
+    $('#amt').value = pre && pre.amt ? group(pre.amt) : ''; $('#note').value = pre && pre.note ? pre.note : '';
     $('#dim').hidden = false; $('#sheet').hidden = false;
     setTimeout(() => $('#amt').focus(), 50);
     if (tg && tg.BackButton) tg.BackButton.show();
@@ -810,7 +812,7 @@
     e.preventDefault();
     const amt = Number($('#amt').value.replace(/\D/g, ''));
     if (!amt) { $('#amt').focus(); return; }
-    const entry = { kind, cat, amt, note: $('#note').value.trim(), date: today(), t: Date.now() };
+    const entry = { kind, cat, amt, note: $('#note').value.trim(), date: sheetDate || today(), t: Date.now() };
     closeSheet();
     if (!cloud) {
       entries.push(entry); writeLS(OLD_KEY, entries); render();
@@ -831,6 +833,78 @@
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
     }
   });
+
+
+  // ---------- ✨ Tez qo'shish (quick add) ----------
+  // Type "taksi 25 ming, non 8 ming" → check the preview → Saqlash. Read on the phone by js/quick.js.
+  const QK = window.BarakatQuick;
+  let qItems = [];
+  const KIND_LABEL = { income: 'Kirim', expense: 'Chiqim', savings: "Jamg'arma" };
+  function qRender() {
+    const box = $('#qPrev'); box.textContent = '';
+    box.hidden = !qItems.length;
+    if (!qItems.length) return;
+    qItems.forEach((it, i) => {
+      const row = document.createElement('div'); row.className = 'qrow';
+      const dot = document.createElement('i'); dot.style.background = CATS[it.kind].color;
+      const left = document.createElement('span');
+      left.textContent = it.note || t(it.cat);
+      const meta = document.createElement('em');
+      const dd = new Date(it.date + 'T00:00:00');
+      meta.textContent = t(KIND_LABEL[it.kind]) + ' · ' + t(it.cat) + (it.date !== today() ? ' · ' + dd.getDate() + ' ' + MONTHS[dd.getMonth()].slice(0, 3) : '');
+      left.appendChild(meta);
+      const amt = document.createElement('b');
+      if (it.amt) { amt.textContent = (it.kind === 'income' ? '+' : it.kind === 'savings' ? '→ ' : '−') + fmtMoney(it.amt); amt.style.color = CATS[it.kind].color; }
+      else { amt.textContent = t('Summa topilmadi'); amt.className = 'miss'; }
+      const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'qb'; ed.textContent = '✎'; ed.setAttribute('aria-label', t('Tahrirlash'));
+      ed.onclick = () => { qItems.splice(i, 1); qRender(); openSheet(it.kind, it); };
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'qb'; del.textContent = '×'; del.setAttribute('aria-label', t('Olib tashlash'));
+      del.onclick = () => { qItems.splice(i, 1); qRender(); };
+      row.append(dot, left, amt, ed, del);
+      box.appendChild(row);
+    });
+    const ok = qItems.filter((x) => x.amt);
+    const foot = document.createElement('div'); foot.className = 'qfoot';
+    const save = document.createElement('button'); save.type = 'button'; save.className = 'sbtn pri';
+    save.textContent = t('Saqlash') + (ok.length > 1 ? ' (' + ok.length + ')' : '');
+    save.disabled = !ok.length;
+    save.onclick = qSave;
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'sbtn';
+    cancel.textContent = t('Bekor qilish');
+    cancel.onclick = () => { qItems = []; qRender(); };
+    foot.append(save, cancel);
+    if (qItems.length > ok.length) foot.appendChild(Object.assign(document.createElement('small'), { textContent: t('✎ bosib summani kiriting') }));
+    box.appendChild(foot);
+  }
+  $('#quick').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('#qIn').value.trim();
+    if (!text || !QK) return;
+    qItems = QK.parse(text, today()).map((x) => Object.assign(x, { note: x.note === t(x.cat) ? '' : x.note }));
+    $('#qIn').value = '';
+    qRender();
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+  });
+  async function qSave() {
+    const list = qItems.filter((x) => x.amt).map((x) => ({ kind: x.kind, cat: x.cat, amt: x.amt, note: x.note, date: x.date, t: Date.now() }));
+    if (!list.length) return;
+    qItems = qItems.filter((x) => !x.amt); qRender();
+    if (!cloud) { list.forEach((e) => entries.push(e)); writeLS(OLD_KEY, entries); render(); return; }
+    const temps = list.map((e) => Object.assign({ pending: true }, e));
+    temps.forEach((e) => entries.push(e)); render(); status(t('Saqlanmoqda…'));
+    try {
+      const data = await call('add', { entries: list });
+      temps.forEach((tmp) => entries.splice(entries.indexOf(tmp), 1));
+      data.entries.forEach((row) => entries.push(fromRow(row)));
+      writeLS(CACHE_KEY, entries); render();
+      status(t('Bulutda saqlangan ☁️'));
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    } catch (err) {
+      temps.forEach((tmp) => entries.splice(entries.indexOf(tmp), 1)); render();
+      status(t('Saqlanmadi. {e}', { e: await explain(err) }), true);
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+    }
+  }
 
   // ---------- Qarzlar (debts) ----------
   const DEBT_KEY = cloud ? 'barakat-debts' : 'barakat-debts-local';

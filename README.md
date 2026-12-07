@@ -13,6 +13,7 @@ Bot: [@Barakali_oila_bot](https://t.me/Barakali_oila_bot)
 | `css/app.css` | Layout: where things sit on the screen |
 | `js/app.js` | The logic: adding entries, totals, the pie chart, talking to the cloud |
 | `js/i18n.js` | Languages: Oʻzbekcha, Ўзбекча (made automatically from Latin), Русский, English — add new texts to its dictionary |
+| `js/quick.js` | ✨ Quick add: reads "taksi 25 ming, non 8 ming" on the phone (no AI service, nothing sent away) — add new words to its lists |
 | `supabase/01_create_entries.sql` | Creates the locked `entries` table (run once in SQL Editor) |
 | `supabase/02_create_debts.sql` | Creates the locked `debts` table for Qarzlar (run once in SQL Editor) |
 | `supabase/05_debts_old.sql` | Adds the "old debt" mark to `debts` (run once) |
