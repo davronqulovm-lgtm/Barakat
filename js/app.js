@@ -358,7 +358,6 @@
     b.addEventListener('click', () => { if (code !== L.lang) L.setLang(code); });
     langBox.appendChild(b);
   });
-  $('#sBotNote').hidden = L.lang === 'uz' || L.lang === 'cyr';
   $('#rmInfo').innerHTML = t("🤖 Bot har kuni soat <b>09:00</b> da Telegram'ga xabar yuboradi: to'lovdan <b>1 kun oldin</b> va <b>o'sha kuni</b>. Qarzlarni qaytarish muddatini ham eslatadi.");
 
 
@@ -1156,7 +1155,7 @@
   $('#rmTest').addEventListener('click', async () => {
     if (!cloud) { rmStatus(t("Telegram'dan oching"), true); return; }
     rmStatus(t('Yuborilmoqda…'));
-    try { await call('rem_test'); rmStatus(t("Sinov xabari yuborildi — botni tekshiring 📩")); }
+    try { await call('rem_test', { lang: L.lang }); rmStatus(t("Sinov xabari yuborildi — botni tekshiring 📩")); }
     catch (err) { rmStatus(await explain(err), true); }
   });
 
@@ -1164,4 +1163,15 @@
   renderDebts();
   renderRem();
   syncFromCloud().then(syncDebts).then(syncRem);
+
+  // tell the guard my language once, so the bot writes to me in it (09:00 messages)
+  if (cloud) {
+    let synced = null;
+    try { synced = localStorage.getItem('barakat-lang-synced'); } catch (e) {}
+    if (synced !== L.lang) {
+      call('set_lang', { lang: L.lang })
+        .then(() => { try { localStorage.setItem('barakat-lang-synced', L.lang); } catch (e) {} })
+        .catch(() => {}); // not set up yet → messages stay in Oʻzbekcha, try again next time
+    }
+  }
 })();
